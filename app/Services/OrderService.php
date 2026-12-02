@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\DeliveryMethod;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Exceptions\ShopApiException;
+use App\Models\Order;
+use App\Models\Product;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Places online orders and moves them through their steps.
+ * When an order is delivered it is sent to the shop software as a sale.
+ */
+class OrderService
+{
+    public function __construct(
+        private Cart $cart,
+        private CatalogSync $sync,
+        private ShopApi $api,
+        private Settings $settings,
+    ) {}
+
+    public function deliveryCharge(DeliveryMethod $method, ?string $area, float $subtotal): float
+    {
+        if ($method === DeliveryMethod::Pickup) {
+            return 0.0;
+        }
+
+        $freeOver = (float) $this->settings->get('free_delivery_over');
+
+        if ($freeOver > 0 && $subtotal >= $freeOver) {
+            return 0.0;
+        }
+
+        return (float) $this->settings->get($area === 'outside' ? 'delivery_charge_outside' : 'delivery_charge_inside');
+    }
+
+    /**
+     * Turn the cart into an order. Stock is checked again with the shop first.
+     *
+     * @param  array{customer_name: string, phone: string, address?: string|null, delivery_method: string, delivery_area?: string|null, payment_method: string, transaction_ref?: string|null, payer_number?: string|null, customer_note?: string|null}  $data
+     */
+    public function place(array $data): Order
+    {
+        $lines = $this->cart->lines();
+
+        if ($lines->isEmpty()) {
+            throw ValidationException::withMessages(['cart' => __('Your cart is empty.')]);
+        }
+
+        // Fresh stock and price from the shop (keeps the last known data if the shop is offline).
+        $this->sync->refreshQuietly($lines->pluck('product'));
+        $lines = $this->cart->lines();
+
+        if ($lines->isEmpty()) {
+            throw ValidationException::withMessages(['cart' => __('Sorry, the items in your cart are no longer available.')]);
+        }
+
+        foreach ($lines as $line) {
+            /** @var Product $product */
+            $product = $line['product'];
+
+            if ($line['quantity'] > $product->maxQuantity()) {
+                throw ValidationException::withMessages(['cart' => $product->maxQuantity() > 0
+                    ? __('Only :qty of “:name” left in stock. Please update your cart.', ['qty' => $product->maxQuantity(), 'name' => $product->displayName()])
+                    : __('“:name” is out of stock. Please remove it from your cart.', ['name' => $product->displayName()])]);
+            }
+        }
+
+        $delivery = DeliveryMethod::from($data['delivery_method']);
+        $payment = PaymentMethod::from($data['payment_method']);
+        $subtotal = round($lines->sum('total'), 2);
+        $deliveryCharge = $this->deliveryCharge($delivery, $data['delivery_area'] ?? null, $subtotal);
+
+        $order = DB::transaction(function () use ($data, $lines, $delivery, $payment, $subtotal, $deliveryCharge): Order {
+            $order = Order::query()->create([
+                'status' => OrderStatus::Pending,
+                'customer_name' => trim($data['customer_name']),
+                'phone' => $this->normalizePhone($data['phone']),
+                'address' => $delivery === DeliveryMethod::Delivery ? trim((string) ($data['address'] ?? '')) : null,
+                'delivery_method' => $delivery,
+                'delivery_area' => $delivery === DeliveryMethod::Delivery ? ($data['delivery_area'] ?? 'inside') : null,
+                'payment_method' => $payment,
+                'transaction_ref' => $payment->isMobile() ? strtoupper(trim((string) ($data['transaction_ref'] ?? ''))) : null,
+                'payer_number' => $payment->isMobile() ? $this->normalizePhone((string) ($data['payer_number'] ?? '')) ?: null : null,
+                'subtotal' => $subtotal,
+                'delivery_charge' => $deliveryCharge,
+                'total' => round($subtotal + $deliveryCharge, 2),
+                'customer_note' => $data['customer_note'] ?? null,
+            ]);
+
+            $order->update(['order_no' => config('shop.order_prefix').str_pad((string) $order->id, 6, '0', STR_PAD_LEFT)]);
+
+            foreach ($lines as $line) {
+                $order->items()->create([
+                    'product_id' => $line['product']->id,
+                    'shop_product_id' => $line['product']->shop_product_id,
+                    'name' => $line['product']->displayName(),
+                    'unit_price' => $line['price'],
+                    'quantity' => $line['quantity'],
+                    'line_total' => $line['total'],
+                ]);
+            }
+
+            return $order;
+        });
+
+        $this->cart->clear();
+
+        return $order;
+    }
+
+    /**
+     * Move the order to its next step. Delivered orders are sent to the shop.
+     */
+    public function changeStatus(Order $order, OrderStatus $to, ?string $reason = null): Order
+    {
+        if (! in_array($to, $order->status->nextSteps($order->isPickup()), true)) {
+            throw ValidationException::withMessages(['status' => __('This order cannot be moved to “:status”.', ['status' => $to->label()])]);
+        }
+
+        if ($to === OrderStatus::Delivered && $order->awaitingPaymentCheck()) {
+            throw ValidationException::withMessages(['status' => __('Check the bKash/Nagad payment (TrxID) before marking as delivered.')]);
+        }
+
+        $column = match ($to) {
+            OrderStatus::Confirmed => 'confirmed_at',
+            OrderStatus::Packed => 'packed_at',
+            OrderStatus::Shipped => 'shipped_at',
+            OrderStatus::Delivered => 'delivered_at',
+            OrderStatus::Cancelled => 'cancelled_at',
+            OrderStatus::Pending => null,
+        };
+
+        $order->update(array_filter([
+            'status' => $to,
+            $column => now(),
+            'cancel_reason' => $to === OrderStatus::Cancelled ? ($reason ?: null) : null,
+        ], fn ($value) => $value !== null));
+
+        if ($to === OrderStatus::Delivered) {
+            $this->sendToShop($order);
+        }
+
+        return $order->refresh();
+    }
+
+    public function verifyPayment(Order $order): void
+    {
+        $order->update(['payment_verified_at' => now()]);
+    }
+
+    /**
+     * Save the delivered order as a sale in the shop. A failure is stored so staff can retry.
+     */
+    public function sendToShop(Order $order): bool
+    {
+        if ($order->status !== OrderStatus::Delivered || $order->shop_synced_at) {
+            return (bool) $order->shop_synced_at;
+        }
+
+        try {
+            $result = $this->api->createSale($order);
+        } catch (ShopApiException $e) {
+            $order->update(['shop_sync_error' => $e->getMessage()]);
+
+            return false;
+        }
+
+        $order->update([
+            'shop_invoice_no' => $result['invoice_no'] ?? null,
+            'shop_synced_at' => now(),
+            'shop_sync_error' => null,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * 8801712345678 / +880 1712-345678 → 01712345678
+     */
+    public function normalizePhone(string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
+        if (str_starts_with($digits, '880')) {
+            $digits = substr($digits, 2);
+        }
+
+        return $digits;
+    }
+}

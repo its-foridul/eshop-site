@@ -1,0 +1,71 @@
+@php
+    $siteName = settings()->localized('site_name');
+    $newOrders = \App\Models\Order::query()->where('status', \App\Enums\OrderStatus::Pending)->count();
+    $nav = [
+        ['admin.dashboard', 'home', __('Dashboard'), null],
+        ['admin.orders', 'list', __('Orders'), $newOrders],
+        ['admin.products', 'box', __('Products'), null],
+        ['admin.settings', 'settings', __('Settings'), null],
+    ];
+@endphp
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ isset($title) && $title ? $title.' · ' : '' }}{{ __('Admin') }} · {{ $siteName }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
+</head>
+<body>
+    <div wire:loading.delay.long class="loading-bar"></div>
+    <div class="admin" x-data="{ menu: false }">
+        <div class="overlay" x-show="menu" x-cloak x-on:click="menu = false"></div>
+        <aside class="sidebar" :class="{ 'is-open': menu }">
+            <a href="{{ route('admin.dashboard') }}" class="brand">
+                <span class="brand-mark" style="width:34px;height:34px;font-size:14px">{{ mb_strtoupper(mb_substr($siteName, 0, 1)) }}</span>
+                <span>{{ $siteName }}</span>
+            </a>
+            <nav class="side-nav">
+                @foreach ($nav as [$route, $icon, $label, $count])
+                    <a href="{{ route($route) }}" class="{{ request()->routeIs($route) || request()->routeIs($route.'.*') ? 'is-on' : '' }}">
+                        <x-icon :name="$icon" class="icon-sm" /> {{ $label }}
+                        @if ($count)<span class="count">{{ bn_digits($count) }}</span>@endif
+                    </a>
+                @endforeach
+                <a href="{{ route('home') }}" target="_blank"><x-icon name="external" class="icon-sm" /> {{ __('View website') }}</a>
+            </nav>
+            <div class="sidebar-foot">
+                <p class="bold" style="color:#fff">{{ auth()->user()->name }}</p>
+                <div class="row-between mt-2">
+                    <form method="post" action="{{ route('locale') }}" class="lang-switch" style="border-color:rgba(255,255,255,.2)">
+                        @csrf
+                        <button name="locale" value="bn" class="{{ app()->getLocale() === 'bn' ? 'is-on' : '' }}">বাং</button>
+                        <button name="locale" value="en" class="{{ app()->getLocale() === 'en' ? 'is-on' : '' }}">EN</button>
+                    </form>
+                    <form method="post" action="{{ route('admin.logout') }}">
+                        @csrf
+                        <button class="btn btn-sm btn-ghost" style="color:#cbd5e1"><x-icon name="logout" class="icon-sm" /> {{ __('Log out') }}</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-top">
+                <button type="button" class="icon-btn menu-btn" x-on:click="menu = true" aria-label="{{ __('Menu') }}"><x-icon name="menu" /></button>
+                <h1>{{ $title ?? '' }}</h1>
+            </header>
+            <div class="admin-content">
+                @if (session('ok'))
+                    <div class="alert alert-ok mb-4"><x-icon name="check" class="icon-sm" /> {{ session('ok') }}</div>
+                @endif
+                {{ $slot }}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

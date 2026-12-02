@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\DeliveryMethod;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['order_no', 'status', 'customer_name', 'phone', 'address', 'delivery_method', 'delivery_area', 'payment_method', 'transaction_ref', 'payer_number', 'payment_verified_at', 'subtotal', 'delivery_charge', 'total', 'customer_note', 'admin_note', 'cancel_reason', 'confirmed_at', 'packed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'shop_invoice_no', 'shop_synced_at', 'shop_sync_error'])]
+class Order extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'status' => OrderStatus::class,
+            'delivery_method' => DeliveryMethod::class,
+            'payment_method' => PaymentMethod::class,
+            'subtotal' => 'decimal:2',
+            'delivery_charge' => 'decimal:2',
+            'total' => 'decimal:2',
+            'payment_verified_at' => 'datetime',
+            'confirmed_at' => 'datetime',
+            'packed_at' => 'datetime',
+            'shipped_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'shop_synced_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return HasMany<OrderItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function isPickup(): bool
+    {
+        return $this->delivery_method === DeliveryMethod::Pickup;
+    }
+
+    /**
+     * bKash/Nagad payment still waiting for staff to check the TrxID.
+     */
+    public function awaitingPaymentCheck(): bool
+    {
+        return $this->payment_method->isMobile() && ! $this->payment_verified_at && $this->status !== OrderStatus::Cancelled;
+    }
+
+    /**
+     * When the order reached a status (for the tracking timeline).
+     */
+    public function reachedAt(OrderStatus $status): ?\Illuminate\Support\Carbon
+    {
+        return match ($status) {
+            OrderStatus::Pending => $this->created_at,
+            OrderStatus::Confirmed => $this->confirmed_at,
+            OrderStatus::Packed => $this->packed_at,
+            OrderStatus::Shipped => $this->shipped_at,
+            OrderStatus::Delivered => $this->delivered_at,
+            OrderStatus::Cancelled => $this->cancelled_at,
+        };
+    }
+}

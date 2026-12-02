@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ProductFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
+
+/**
+ * A shop product picked for the website.
+ */
+#[Fillable(['shop_product_id', 'slug', 'sku', 'shop_name', 'name', 'name_bn', 'description', 'description_bn', 'category_id', 'category_name', 'category_name_bn', 'brand', 'compatible_models', 'warranty_days', 'unit', 'shop_price', 'online_price', 'compare_price', 'stock', 'shop_image_url', 'is_visible', 'is_featured', 'in_shop', 'sort_order', 'synced_at'])]
+class Product extends Model
+{
+    /** @use HasFactory<ProductFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'shop_price' => 'decimal:2',
+            'online_price' => 'decimal:2',
+            'compare_price' => 'decimal:2',
+            'stock' => 'decimal:3',
+            'warranty_days' => 'integer',
+            'is_visible' => 'boolean',
+            'is_featured' => 'boolean',
+            'in_shop' => 'boolean',
+            'synced_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return HasMany<ProductImage, $this>
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * @return HasOne<ProductImage, $this>
+     */
+    public function mainImage(): HasOne
+    {
+        return $this->hasOne(ProductImage::class)->ofMany(['sort_order' => 'min', 'id' => 'min']);
+    }
+
+    /**
+     * Products customers can see.
+     *
+     * @param  Builder<Product>  $query
+     */
+    public function scopeOnSite(Builder $query): void
+    {
+        $query->where('is_visible', true)->where('in_shop', true);
+
+        if (! settings()->bool('show_out_of_stock')) {
+            $query->where('stock', '>', 0);
+        }
+    }
+
+    public function displayName(): string
+    {
+        $name = app()->getLocale() === 'bn' ? ($this->name_bn ?: $this->name) : $this->name;
+
+        return $name ?: $this->shop_name;
+    }
+
+    public function displayDescription(): ?string
+    {
+        return app()->getLocale() === 'bn' ? ($this->description_bn ?: $this->description) : $this->description;
+    }
+
+    public function categoryLabel(): ?string
+    {
+        return app()->getLocale() === 'bn' ? ($this->category_name_bn ?: $this->category_name) : $this->category_name;
+    }
+
+    /**
+     * Price the customer pays: the online price if set, else the shop price.
+     */
+    public function price(): float
+    {
+        return (float) ($this->online_price ?? $this->shop_price);
+    }
+
+    public function inStock(): bool
+    {
+        return (float) $this->stock >= 1;
+    }
+
+    /**
+     * Whole pieces available to order.
+     */
+    public function maxQuantity(): int
+    {
+        return max(0, (int) floor((float) $this->stock));
+    }
+
+    public function imageUrl(): ?string
+    {
+        if ($this->relationLoaded('images') && $this->images->isNotEmpty()) {
+            return $this->images->first()->url();
+        }
+
+        if ($this->relationLoaded('mainImage') && $this->mainImage) {
+            return $this->mainImage->url();
+        }
+
+        return $this->shop_image_url;
+    }
+
+    public static function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'item';
+        $slug = $base;
+        $i = 2;
+
+        while (static::query()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
+            $slug = $base.'-'.$i++;
+        }
+
+        return $slug;
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+}

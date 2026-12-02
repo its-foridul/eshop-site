@@ -1,0 +1,146 @@
+@php
+    $selectedPayment = \App\Enums\PaymentMethod::tryFrom($payment_method);
+    $payNumber = match ($payment_method) {
+        'bkash' => settings()->get('bkash_number'),
+        'nagad' => settings()->get('nagad_number'),
+        default => null,
+    };
+@endphp
+<div class="container">
+    <h1 class="section-title mt-6">{{ __('Checkout') }}</h1>
+
+    <form wire:submit="placeOrder" class="cart-layout">
+        <div class="stack" style="--gap:16px">
+            @error('cart')<div class="alert alert-err"><x-icon name="alert" class="icon-sm" /> {{ $message }}</div>@enderror
+
+            {{-- 1. Customer --}}
+            <section class="card">
+                <div class="card-head"><h2 class="card-title">১. {{ __('Your details') }}</h2></div>
+                <div class="card-body form-grid cols-2">
+                    <label class="field">
+                        <span class="label">{{ __('Name') }} *</span>
+                        <input type="text" wire:model="customer_name" class="input @error('customer_name') is-invalid @enderror" autocomplete="name">
+                        @error('customer_name')<p class="error">{{ $message }}</p>@enderror
+                    </label>
+                    <label class="field">
+                        <span class="label">{{ __('Mobile number') }} *</span>
+                        <input type="tel" wire:model="phone" class="input @error('phone') is-invalid @enderror" placeholder="01XXXXXXXXX" inputmode="tel" autocomplete="tel">
+                        @error('phone')<p class="error">{{ $message }}</p>@enderror
+                    </label>
+                </div>
+            </section>
+
+            {{-- 2. Delivery --}}
+            <section class="card">
+                <div class="card-head"><h2 class="card-title">২. {{ __('How will you get it?') }}</h2></div>
+                <div class="card-body stack">
+                    <div class="choice cols-2">
+                        @foreach ($deliveryOptions as $option)
+                            <label class="choice-card {{ $delivery_method === $option->value ? 'is-on' : '' }}">
+                                <input type="radio" wire:model.live="delivery_method" value="{{ $option->value }}">
+                                <span class="dot"></span>
+                                <span>
+                                    <span class="bold row"><x-icon :name="$option->value === 'pickup' ? 'store' : 'truck'" class="icon-sm" /> {{ $option->label() }}</span>
+                                    <span class="muted small">{{ $option->value === 'pickup' ? __('Collect from our shop, no delivery charge') : __('Courier to your address') }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('delivery_method')<p class="error">{{ $message }}</p>@enderror
+
+                    @if ($delivery_method === 'delivery')
+                        <div class="choice cols-2">
+                            @foreach (['inside' => __('Inside Dhaka'), 'outside' => __('Outside Dhaka')] as $value => $label)
+                                <label class="choice-card {{ $delivery_area === $value ? 'is-on' : '' }}">
+                                    <input type="radio" wire:model.live="delivery_area" value="{{ $value }}">
+                                    <span class="dot"></span>
+                                    <span class="grow row-between">
+                                        <span class="bold">{{ $label }}</span>
+                                        <span class="muted">{{ money(settings()->get($value === 'inside' ? 'delivery_charge_inside' : 'delivery_charge_outside')) }}</span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <label class="field">
+                            <span class="label">{{ __('Full address') }} *</span>
+                            <textarea wire:model="address" rows="2" class="textarea @error('address') is-invalid @enderror" placeholder="{{ __('House, road, area, thana, district') }}" autocomplete="street-address"></textarea>
+                            @error('address')<p class="error">{{ $message }}</p>@enderror
+                        </label>
+                        @if ((float) settings()->get('free_delivery_over') > 0)
+                            <p class="hint">{{ __('Free delivery on orders over :amount.', ['amount' => money(settings()->get('free_delivery_over'))]) }}</p>
+                        @endif
+                    @elseif ($delivery_method === 'pickup' && settings()->localized('pickup_address'))
+                        <div class="alert alert-info"><x-icon name="map-pin" class="icon-sm" /> <span><b>{{ __('Pickup from:') }}</b> {{ settings()->localized('pickup_address') }}</span></div>
+                    @endif
+                </div>
+            </section>
+
+            {{-- 3. Payment --}}
+            <section class="card">
+                <div class="card-head"><h2 class="card-title">৩. {{ __('Payment') }}</h2></div>
+                <div class="card-body stack">
+                    <div class="choice cols-3">
+                        @foreach ($paymentOptions as $option)
+                            <label class="choice-card {{ $payment_method === $option->value ? 'is-on' : '' }}">
+                                <input type="radio" wire:model.live="payment_method" value="{{ $option->value }}">
+                                <span class="dot"></span>
+                                <span class="bold">{{ $option->value === 'cod' && $delivery_method === 'pickup' ? __('Pay at the shop') : $option->label() }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('payment_method')<p class="error">{{ $message }}</p>@enderror
+
+                    @if ($selectedPayment?->isMobile())
+                        <div class="pay-box">
+                            <p class="small">{{ __(':method (Personal) number', ['method' => $selectedPayment->label()]) }}</p>
+                            <div class="row-between">
+                                <span class="pay-number">{{ $payNumber }}</span>
+                                <button type="button" class="btn btn-light btn-sm" x-data x-on:click="navigator.clipboard?.writeText('{{ $payNumber }}'); $el.innerText = '✓'">{{ __('Copy') }}</button>
+                            </div>
+                            <p class="mt-2 small"><b>{{ __('Amount to send:') }} {{ money($total) }}</b></p>
+                            <p class="mt-1 small">{{ settings()->localized('mobile_payment_note') }}</p>
+                        </div>
+                        <div class="form-grid cols-2">
+                            <label class="field">
+                                <span class="label">{{ __('Number you sent from') }} *</span>
+                                <input type="tel" wire:model="payer_number" class="input @error('payer_number') is-invalid @enderror" placeholder="01XXXXXXXXX" inputmode="tel">
+                                @error('payer_number')<p class="error">{{ $message }}</p>@enderror
+                            </label>
+                            <label class="field">
+                                <span class="label">{{ __('Transaction ID (TrxID)') }} *</span>
+                                <input type="text" wire:model="transaction_ref" class="input @error('transaction_ref') is-invalid @enderror" placeholder="8N7A6B5C4D" style="text-transform:uppercase">
+                                @error('transaction_ref')<p class="error">{{ $message }}</p>@enderror
+                            </label>
+                        </div>
+                    @endif
+
+                    <label class="field">
+                        <span class="label">{{ __('Note (optional)') }}</span>
+                        <textarea wire:model="customer_note" rows="2" class="textarea" placeholder="{{ __('Phone model, colour, best time to call…') }}"></textarea>
+                    </label>
+                </div>
+            </section>
+        </div>
+
+        <aside class="card sticky-side">
+            <div class="card-body">
+                <h2 class="card-title mb-3">{{ __('Order summary') }}</h2>
+                @foreach ($lines as $line)
+                    <div class="row-between small" style="padding:6px 0" wire:key="sum-{{ $line['product']->id }}">
+                        <span class="grow">{{ $line['product']->displayName() }} <span class="muted">× {{ bn_digits($line['quantity']) }}</span></span>
+                        <span class="nowrap">{{ money($line['total']) }}</span>
+                    </div>
+                @endforeach
+                <div class="sum-row" style="border-top:1px solid var(--line); margin-top:6px; padding-top:10px"><span>{{ __('Subtotal') }}</span><span>{{ money($subtotal) }}</span></div>
+                <div class="sum-row"><span>{{ __('Delivery charge') }}</span><span>{{ $deliveryCharge > 0 ? money($deliveryCharge) : __('Free') }}</span></div>
+                <div class="sum-row sum-total"><span>{{ __('Total') }}</span><span>{{ money($total) }}</span></div>
+
+                <button type="submit" class="btn btn-accent btn-lg btn-block mt-4" wire:loading.attr="disabled" wire:target="placeOrder">
+                    <span wire:loading.remove wire:target="placeOrder">{{ __('Place order') }}</span>
+                    <span wire:loading wire:target="placeOrder">{{ __('Please wait…') }}</span>
+                </button>
+                <p class="hint center mt-2">{{ __('We will call you to confirm the order.') }}</p>
+            </div>
+        </aside>
+    </form>
+</div>
