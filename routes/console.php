@@ -47,4 +47,4 @@ Artisan::command('shop:admin {email} {--name=Admin}', function (string $email) {
     return 0;
 })->purpose('Create an admin login or reset its password');
 
-Schedule::command('shop:sync')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('shop:sync')->everyTenMinutes()->withoutOverlapping()->appendOutputTo(storage_path('logs/shop-sync.log'));
