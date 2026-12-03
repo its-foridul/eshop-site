@@ -126,9 +126,28 @@
             <div class="card-body">
                 <h2 class="card-title mb-3">{{ __('Order summary') }}</h2>
                 @foreach ($lines as $line)
-                    <div class="row-between small" style="padding:6px 0" wire:key="sum-{{ $line['product']->id }}">
-                        <span class="grow">{{ $line['product']->displayName() }} <span class="muted">× {{ bn_digits($line['quantity']) }}</span></span>
-                        <span class="nowrap">{{ money($line['total']) }}</span>
+                    @php
+                        $item = $line['product'];
+                    @endphp
+                    <div class="sum-line" wire:key="sum-{{ $item->id }}">
+                        <span class="cart-thumb">@if ($item->imageUrl())<img src="{{ $item->imageUrl() }}" alt="">@else<x-icon name="image" style="color:#9ca3af" />@endif</span>
+                        <div class="grow">
+                            <div class="row-between" style="align-items:flex-start">
+                                <span class="small bold" style="line-height:1.35">{{ $item->displayName() }}</span>
+                                <button type="button" class="icon-btn" style="width:28px;height:28px;flex:none" wire:click="remove({{ $item->id }})" aria-label="{{ __('Remove') }}"><x-icon name="trash" class="icon-sm" /></button>
+                            </div>
+                            <div class="row-between mt-1">
+                                <div class="qty qty-sm">
+                                    <button type="button" wire:click="setQuantity({{ $item->id }}, {{ $line['quantity'] - 1 }})" @disabled($line['quantity'] <= 1) aria-label="{{ __('Less') }}">−</button>
+                                    <input type="number" value="{{ $line['quantity'] }}" min="1" max="{{ $item->maxQuantity() }}" wire:change="setQuantity({{ $item->id }}, $event.target.value)" aria-label="{{ __('Quantity') }}">
+                                    <button type="button" wire:click="setQuantity({{ $item->id }}, {{ $line['quantity'] + 1 }})" @disabled($line['quantity'] >= $item->maxQuantity()) aria-label="{{ __('More') }}">+</button>
+                                </div>
+                                <span class="nowrap bold">{{ money($line['total']) }}</span>
+                            </div>
+                            @if ($line['quantity'] > $item->maxQuantity())
+                                <p class="stock-low tiny">{{ __('Only :qty left in stock.', ['qty' => bn_digits($item->maxQuantity())]) }}</p>
+                            @endif
+                        </div>
                     </div>
                 @endforeach
                 <div class="sum-row" style="border-top:1px solid var(--line); margin-top:6px; padding-top:10px"><span>{{ __('Subtotal') }}</span><span>{{ money($subtotal) }}</span></div>

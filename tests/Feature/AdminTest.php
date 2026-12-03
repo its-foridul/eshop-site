@@ -8,11 +8,13 @@ use App\Livewire\Admin\OrderShow;
 use App\Livewire\Admin\ProductEdit;
 use App\Livewire\Admin\ProductIndex;
 use App\Livewire\Admin\SiteSettings;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -99,6 +101,7 @@ class AdminTest extends TestCase
         $this->get('/admin/products')->assertOk();
         $this->get('/admin/products/'.$product->id.'/edit')->assertOk();
         $this->get('/admin/settings')->assertOk();
+        $this->get('/admin/categories')->assertOk();
     }
 
     public function test_picker_adds_only_ticked_shop_products(): void
@@ -112,15 +115,22 @@ class AdminTest extends TestCase
         ]);
 
         $this->actingAs($this->admin);
+        $cables = Category::factory()->create(['name' => 'Cables']);
 
-        Livewire::test(ProductIndex::class)
+        $picker = Livewire::test(ProductIndex::class)
             ->call('openPicker')
             ->assertSee('Type-C Cable')
             ->assertSee('Phone Holder')
             ->set('selected', ['1'])
-            ->call('addSelected');
+            ->call('addSelected')
+            ->assertHasErrors('addCategoryId');
+
+        $this->assertSame(0, Product::query()->count(), 'A website category must be chosen first.');
+
+        $picker->set('addCategoryId', $cables->id)->call('addSelected')->assertHasNoErrors();
 
         $product = Product::query()->sole();
+        $this->assertSame($cables->id, $product->site_category_id);
         $this->assertSame(1, (int) $product->shop_product_id);
         $this->assertSame('Type-C Cable', $product->shop_name);
         $this->assertSame('Cables', $product->category_name);
@@ -131,7 +141,7 @@ class AdminTest extends TestCase
 
     public function test_picker_shows_a_clear_message_when_shop_is_offline(): void
     {
-        Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('refused'));
+        Http::fake(fn () => throw new ConnectionException('refused'));
 
         $this->actingAs($this->admin);
 
@@ -158,10 +168,16 @@ class AdminTest extends TestCase
     {
         Storage::fake('public');
         $product = Product::factory()->create(['shop_name' => 'CBL-TC 1M']);
+        $category = Category::factory()->create();
         $this->actingAs($this->admin);
 
         Livewire::test(ProductEdit::class, ['product' => $product])
+            ->call('save')
+            ->assertHasErrors('site_category_id');
+
+        Livewire::test(ProductEdit::class, ['product' => $product])
             ->set('photos', [UploadedFile::fake()->image('a.jpg', 2000, 1500), UploadedFile::fake()->image('b.png', 400, 400)])
+            ->set('site_category_id', $category->id)
             ->set('name', 'Fast Type-C Cable 1m')
             ->set('name_bn', 'ফাস্ট টাইপ-সি ক্যাবল')
             ->set('online_price', '135')

@@ -36,26 +36,34 @@ class ProductPage extends Component
         $this->quantity = max(1, min(max(1, $this->product->maxQuantity()), (int) $this->quantity));
     }
 
+    public function changeQuantity(int $by): void
+    {
+        $this->quantity += $by;
+        $this->updatedQuantity();
+    }
+
     public function add(): void
     {
         $this->addToCart($this->product->id, max(1, $this->quantity));
     }
 
-    public function buyNow(): void
+    /**
+     * "Buy now" for this product with the chosen quantity.
+     */
+    public function buyThis(): void
     {
-        $this->add();
-        $this->redirectRoute('checkout');
+        $this->buyNow($this->product->id, max(1, $this->quantity));
     }
 
     public function render(): View
     {
-        $this->product->load('images');
+        $this->product->load(['images', 'category.parent']);
 
         $related = Product::query()->onSite()->with('mainImage')
-            ->where('category_id', $this->product->category_id)
+            ->when($this->product->site_category_id, fn ($query) => $query->where('site_category_id', $this->product->site_category_id))
             ->whereKeyNot($this->product->id)
             ->inRandomOrder()
-            ->take(4)
+            ->take(5)
             ->get();
 
         $images = $this->product->images->map->url();

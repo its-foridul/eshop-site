@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
 /**
  * A shop product picked for the website.
  */
-#[Fillable(['shop_product_id', 'slug', 'sku', 'shop_name', 'name', 'name_bn', 'description', 'description_bn', 'category_id', 'category_name', 'category_name_bn', 'brand', 'compatible_models', 'warranty_days', 'unit', 'shop_price', 'online_price', 'compare_price', 'stock', 'shop_image_url', 'is_visible', 'is_featured', 'in_shop', 'sort_order', 'synced_at'])]
+#[Fillable(['shop_product_id', 'site_category_id', 'slug', 'sku', 'shop_name', 'name', 'name_bn', 'description', 'description_bn', 'category_id', 'category_name', 'category_name_bn', 'brand', 'compatible_models', 'warranty_days', 'unit', 'shop_price', 'online_price', 'compare_price', 'stock', 'shop_image_url', 'is_visible', 'is_featured', 'in_shop', 'sort_order', 'synced_at'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -33,6 +34,26 @@ class Product extends Model
             'in_shop' => 'boolean',
             'synced_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The website category (not the shop software's category).
+     *
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'site_category_id');
+    }
+
+    /**
+     * Products in a website category or any of its sub-categories.
+     *
+     * @param  Builder<Product>  $query
+     */
+    public function scopeInCategory(Builder $query, Category $category): void
+    {
+        $query->whereIn('site_category_id', $category->familyIds());
     }
 
     /**
@@ -77,9 +98,30 @@ class Product extends Model
         return app()->getLocale() === 'bn' ? ($this->description_bn ?: $this->description) : $this->description;
     }
 
+    /**
+     * Website category name (load the "category" relation first).
+     */
     public function categoryLabel(): ?string
     {
+        return $this->site_category_id && $this->relationLoaded('category') ? $this->category?->label() : null;
+    }
+
+    /**
+     * Category name in the shop software (shown to staff only).
+     */
+    public function shopCategoryLabel(): ?string
+    {
         return app()->getLocale() === 'bn' ? ($this->category_name_bn ?: $this->category_name) : $this->category_name;
+    }
+
+    /**
+     * Money saved against the old (crossed out) price, or 0.
+     */
+    public function savedAmount(): float
+    {
+        return $this->compare_price && (float) $this->compare_price > $this->price()
+            ? round((float) $this->compare_price - $this->price(), 2)
+            : 0.0;
     }
 
     /**

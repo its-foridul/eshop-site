@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Services\CatalogSync;
@@ -9,6 +10,7 @@ use App\Services\ImageService;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
@@ -40,7 +42,9 @@ class ProductEdit extends Component
 
     public int $sort_order = 0;
 
-    /** @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
+    public ?int $site_category_id = null;
+
+    /** @var array<int, TemporaryUploadedFile> */
     public array $photos = [];
 
     public ?string $syncNote = null;
@@ -60,6 +64,7 @@ class ProductEdit extends Component
             'is_visible' => (bool) ($product->is_visible ?? true),
             'is_featured' => (bool) $product->is_featured,
             'sort_order' => (int) $product->sort_order,
+            'site_category_id' => $product->site_category_id,
         ]);
     }
 
@@ -75,9 +80,11 @@ class ProductEdit extends Component
             'is_visible' => 'boolean',
             'is_featured' => 'boolean',
             'sort_order' => 'integer|min:-9999|max:9999',
+            'site_category_id' => 'required|integer|exists:categories,id',
         ], [], [
             'online_price' => __('Online price'),
             'compare_price' => __('Old price (crossed out)'),
+            'site_category_id' => __('Category'),
         ]);
 
         foreach (['name', 'name_bn', 'description', 'description_bn', 'online_price', 'compare_price'] as $field) {
@@ -177,6 +184,8 @@ class ProductEdit extends Component
     {
         $this->product->load('images');
 
-        return view('livewire.admin.product-edit')->title($this->product->name ?: $this->product->shop_name);
+        return view('livewire.admin.product-edit', [
+            'categories' => Category::query()->whereNull('parent_id')->with('children')->ordered()->get(),
+        ])->title($this->product->name ?: $this->product->shop_name);
     }
 }

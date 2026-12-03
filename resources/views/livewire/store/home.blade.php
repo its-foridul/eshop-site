@@ -1,56 +1,112 @@
-@php($banner = settings()->get('banner'))
+@php
+    use App\Enums\HomeSectionType;
+@endphp
 <div class="container">
-    <section class="hero {{ $banner ? 'has-image' : '' }}" @if ($banner) style="background-image:url('{{ asset('storage/'.$banner) }}')" @endif>
-        @unless ($banner)<span class="hero-blob"></span>@endunless
-        <div>
-            <h1>{{ settings()->localized('site_name') }}</h1>
-            <p>{{ settings()->localized('tagline') }}</p>
-            <a href="{{ route('shop') }}" class="btn btn-accent btn-lg">{{ __('Shop now') }} <x-icon name="arrow-right" class="icon-sm" /></a>
-        </div>
-    </section>
-
-    <div class="perks">
-        @if (settings()->bool('delivery_enabled'))
-            <div class="perk"><x-icon name="truck" /> <span>{{ __('Home delivery all over Bangladesh') }}</span></div>
-        @endif
-        @if (settings()->bool('cod_enabled'))
-            <div class="perk"><x-icon name="cash" /> <span>{{ __('Cash on delivery') }}</span></div>
-        @endif
-        @if (settings()->bool('pickup_enabled'))
-            <div class="perk"><x-icon name="store" /> <span>{{ __('Pick up from our shop') }}</span></div>
-        @endif
-        <div class="perk"><x-icon name="shield" /> <span>{{ __('Genuine products with warranty') }}</span></div>
-    </div>
-
-    @if ($featured->isNotEmpty())
-        <section class="mt-8">
-            <div class="row-between mb-3">
-                <h2 class="section-title">{{ __('Featured products') }}</h2>
-            </div>
-            <div class="grid-products">
-                @foreach ($featured as $product)
-                    @include('partials.product-card', ['product' => $product])
+    {{-- Slider + side banners --}}
+    <div class="top-banners {{ $sideBanners->isNotEmpty() ? 'has-side' : '' }}">
+        @if ($slides->isNotEmpty())
+            <div class="slider" x-data="{ i: 0, n: {{ $slides->count() }}, timer: null, go(k) { this.i = (k + this.n) % this.n }, start() { if (this.n > 1) this.timer = setInterval(() => this.go(this.i + 1), 5000) } }" x-init="start()" x-on:mouseenter="clearInterval(timer)" x-on:mouseleave="start()">
+                @foreach ($slides as $k => $slide)
+                    <a href="{{ $slide->link ?: '#' }}" class="slide" :style="i === {{ $k }} ? 'opacity:1; z-index:1' : 'opacity:0; z-index:0'" @if ($k > 0) style="opacity:0" @endif @unless ($slide->link) onclick="return false" @endunless>
+                        <img src="{{ $slide->imageUrl() }}" alt="{{ $slide->title }}" @if ($k > 0) loading="lazy" @endif>
+                    </a>
                 @endforeach
-            </div>
-        </section>
-    @endif
-
-    <section class="mt-8">
-        <div class="row-between mb-3">
-            <h2 class="section-title">{{ __('New arrivals') }}</h2>
-            <a href="{{ route('shop') }}" class="btn btn-ghost btn-sm">{{ __('See all') }} <x-icon name="arrow-right" class="icon-sm" /></a>
-        </div>
-        @if ($latest->isEmpty())
-            <div class="card empty">
-                <x-icon name="box" />
-                <p class="bold">{{ __('Products are coming soon.') }}</p>
+                @if ($slides->count() > 1)
+                    <button type="button" class="slider-arrow prev" x-on:click="go(i - 1)" aria-label="{{ __('Previous') }}" style="z-index:2"><x-icon name="chevron-left" class="icon-sm" /></button>
+                    <button type="button" class="slider-arrow next" x-on:click="go(i + 1)" aria-label="{{ __('Next') }}" style="z-index:2"><x-icon name="chevron-right" class="icon-sm" /></button>
+                    <div class="slider-dots" style="z-index:2">
+                        @foreach ($slides as $k => $slide)
+                            <button type="button" :class="{ 'is-on': i === {{ $k }} }" x-on:click="go({{ $k }})" aria-label="{{ __('Photo :n', ['n' => $k + 1]) }}"></button>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         @else
-            <div class="grid-products">
-                @foreach ($latest as $product)
-                    @include('partials.product-card', ['product' => $product])
+            <section class="hero-fallback">
+                <h1>{{ settings()->localized('site_name') }}</h1>
+                <p>{{ settings()->localized('tagline') }}</p>
+                <div><a href="{{ route('shop') }}" class="btn btn-accent">{{ __('Shop now') }} <x-icon name="arrow-right" class="icon-sm" /></a></div>
+            </section>
+        @endif
+
+        @if ($sideBanners->isNotEmpty())
+            <div class="side-banners {{ $sideBanners->count() === 1 ? 'one' : '' }}">
+                @foreach ($sideBanners as $banner)
+                    <a href="{{ $banner->link ?: '#' }}" @unless ($banner->link) onclick="return false" @endunless>
+                        <img src="{{ $banner->imageUrl() }}" alt="{{ $banner->title }}">
+                    </a>
                 @endforeach
             </div>
         @endif
-    </section>
+    </div>
+
+    @if ($notice)
+        <div class="notice" role="marquee"><span>{{ $notice }}</span></div>
+    @endif
+
+    @foreach ($blocks as $block)
+        @php
+            $section = $block['section'];
+            $items = $block['items'];
+        @endphp
+        <section class="s-section" wire:key="block-{{ $section->id }}">
+            @switch ($section->type)
+                @case (HomeSectionType::PromoBanners)
+                    <div class="promos {{ $items->count() === 2 ? 'two' : '' }}">
+                        @foreach ($items as $banner)
+                            @if ($banner->link)
+                                <a href="{{ $banner->link }}"><img src="{{ $banner->imageUrl() }}" alt="{{ $banner->title }}" loading="lazy"></a>
+                            @else
+                                <div class="promo"><img src="{{ $banner->imageUrl() }}" alt="{{ $banner->title }}" loading="lazy"></div>
+                            @endif
+                        @endforeach
+                    </div>
+                    @break
+
+                @case (HomeSectionType::FeaturedCategories)
+                    <div class="s-title">
+                        <h2>{{ $section->heading() }}</h2>
+                        <p>{{ __('Find the product you are looking for') }}</p>
+                    </div>
+                    <div class="cat-board">
+                        @foreach ($items as $category)
+                            <a href="{{ route('category', $category) }}">
+                                <span class="tile-img">
+                                    @if ($category->imageUrl())
+                                        <img src="{{ $category->imageUrl() }}" alt="" loading="lazy">
+                                    @else
+                                        <x-icon name="box" />
+                                    @endif
+                                </span>
+                                <span>{{ $category->label() }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                    @break
+
+                @default
+                    <div class="s-title">
+                        <h2>{{ $section->heading() }}</h2>
+                        <p>{{ $section->type === HomeSectionType::NewArrivals ? __('Just arrived in our shop') : __('Find the product you are looking for') }}</p>
+                        @if ($section->type === HomeSectionType::CategoryProducts)
+                            <a href="{{ route('category', $section->category) }}" class="see-all">{{ __('See all') }} →</a>
+                        @elseif ($section->type === HomeSectionType::NewArrivals)
+                            <a href="{{ route('shop') }}" class="see-all">{{ __('See all') }} →</a>
+                        @endif
+                    </div>
+                    <div class="grid-products cols-5">
+                        @foreach ($items as $product)
+                            @include('partials.product-card', ['product' => $product])
+                        @endforeach
+                    </div>
+            @endswitch
+        </section>
+    @endforeach
+
+    @if ($blocks->isEmpty())
+        <div class="card empty mt-8">
+            <x-icon name="box" />
+            <p class="bold">{{ __('Products are coming soon.') }}</p>
+        </div>
+    @endif
 </div>

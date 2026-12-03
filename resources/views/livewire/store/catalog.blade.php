@@ -1,32 +1,108 @@
 <div class="container">
-    <div class="row-between wrap mt-6 mb-4">
+    <nav class="breadcrumb" aria-label="{{ __('Breadcrumb') }}">
+        <a href="{{ route('home') }}">{{ __('Home') }}</a> <span>/</span>
+        @if ($category)
+            @if ($category->parent)
+                <a href="{{ route('category', $category->parent) }}">{{ $category->parent->label() }}</a> <span>/</span>
+            @endif
+            <span>{{ $category->label() }}</span>
+        @else
+            <span>{{ $heading }}</span>
+        @endif
+    </nav>
+
+    <div class="list-layout">
+        {{-- Sidebar: categories + filters --}}
+        <aside class="list-side">
+            @if ($tree->isNotEmpty())
+                <div class="side-box" x-data="{ open: true }">
+                    <button type="button" class="side-box-head" :class="{ 'is-closed': ! open }" x-on:click="open = ! open" :aria-expanded="open">
+                        <span>{{ __('Categories') }}</span>
+                        <x-icon name="chevron-right" class="icon-sm" style="transform:rotate(90deg)" />
+                    </button>
+                    <div x-show="open" x-collapse>
+                        @include('partials.category-tree', ['tree' => $tree, 'activeId' => $category?->id])
+                    </div>
+                </div>
+            @endif
+
+            <div class="side-box" x-data="{ open: true }">
+                <button type="button" class="side-box-head" :class="{ 'is-closed': ! open }" x-on:click="open = ! open" :aria-expanded="open">
+                    <span>{{ __('Filter') }}</span>
+                    <x-icon name="chevron-right" class="icon-sm" style="transform:rotate(90deg)" />
+                </button>
+                <div x-show="open" x-collapse class="filter-body stack">
+                    <div>
+                        <p class="label">{{ __('Price range') }} (৳)</p>
+                        <div class="price-inputs">
+                            <input type="number" min="0" wire:model.live.debounce.600ms="minPrice" class="input" placeholder="{{ __('Min') }}" aria-label="{{ __('Min') }}">
+                            <input type="number" min="0" wire:model.live.debounce.600ms="maxPrice" class="input" placeholder="{{ __('Max') }}" aria-label="{{ __('Max') }}">
+                        </div>
+                    </div>
+                    <label class="check"><input type="checkbox" wire:model.live="inStock"> {{ __('In stock only') }}</label>
+                    @if ($inStock || $minPrice !== '' || $maxPrice !== '')
+                        <button type="button" class="btn btn-light btn-sm" wire:click="clearFilters">{{ __('Clear filters') }}</button>
+                    @endif
+                </div>
+            </div>
+        </aside>
+
         <div>
-            <h1 class="section-title">{{ $heading }}</h1>
-            <p class="muted small">{{ __(':count products', ['count' => bn_digits($products->total())]) }}</p>
-        </div>
-        <div class="row wrap">
-            <label class="check small"><input type="checkbox" wire:model.live="inStock"> {{ __('In stock only') }}</label>
-            <select wire:model.live="sort" class="select" style="width:auto; min-height:38px" aria-label="{{ __('Sort') }}">
-                <option value="new">{{ __('Newest') }}</option>
-                <option value="price_low">{{ __('Price: low to high') }}</option>
-                <option value="price_high">{{ __('Price: high to low') }}</option>
-            </select>
+            <div class="page-head">
+                <h1>{{ $heading }}</h1>
+                @if ($subCategories->isNotEmpty())
+                    <div class="sub-chips">
+                        @foreach ($subCategories as $sub)
+                            <a href="{{ route('category', $sub) }}" class="chip">{{ $sub->label() }}</a>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="toolbar">
+                <span class="muted small">
+                    @if ($products->total() > 0)
+                        {{ __('Showing :from–:to of :total', ['from' => bn_digits($products->firstItem()), 'to' => bn_digits($products->lastItem()), 'total' => bn_digits($products->total())]) }}
+                    @else
+                        {{ __(':count products', ['count' => bn_digits(0)]) }}
+                    @endif
+                </span>
+                <div class="row wrap">
+                    <button type="button" class="btn btn-light btn-sm hide-desktop" x-on:click="drawer = true"><x-icon name="menu" class="icon-sm" /> {{ __('Categories') }}</button>
+                    <label class="hide-desktop" style="color:inherit"><input type="checkbox" wire:model.live="inStock" style="accent-color:var(--brand)"> {{ __('In stock') }}</label>
+                    <label>{{ __('Sort') }}
+                        <select wire:model.live="sort" class="select">
+                            <option value="new">{{ __('Default') }}</option>
+                            <option value="price_low">{{ __('Price: low to high') }}</option>
+                            <option value="price_high">{{ __('Price: high to low') }}</option>
+                            <option value="name">{{ __('Name (A-Z)') }}</option>
+                        </select>
+                    </label>
+                    <label class="hide-mobile">{{ __('Show') }}
+                        <select wire:model.live="perPage" class="select">
+                            <option value="24">{{ bn_digits(24) }}</option>
+                            <option value="48">{{ bn_digits(48) }}</option>
+                            <option value="96">{{ bn_digits(96) }}</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            @if ($products->isEmpty())
+                <div class="card empty">
+                    <x-icon name="search" />
+                    <p class="bold">{{ __('No products found.') }}</p>
+                    <p class="muted mt-1">{{ __('Try another word or phone model.') }}</p>
+                    <a href="{{ route('shop') }}" class="btn btn-light mt-4">{{ __('See all products') }}</a>
+                </div>
+            @else
+                <div class="grid-products">
+                    @foreach ($products as $product)
+                        @include('partials.product-card', ['product' => $product])
+                    @endforeach
+                </div>
+                @include('partials.pager', ['paginator' => $products])
+            @endif
         </div>
     </div>
-
-    @if ($products->isEmpty())
-        <div class="card empty">
-            <x-icon name="search" />
-            <p class="bold">{{ __('No products found.') }}</p>
-            <p class="muted mt-1">{{ __('Try another word or phone model.') }}</p>
-            <a href="{{ route('shop') }}" class="btn btn-light mt-4">{{ __('See all products') }}</a>
-        </div>
-    @else
-        <div class="grid-products">
-            @foreach ($products as $product)
-                @include('partials.product-card', ['product' => $product])
-            @endforeach
-        </div>
-        @include('partials.pager', ['paginator' => $products])
-    @endif
 </div>

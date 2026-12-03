@@ -16,10 +16,20 @@
         <div class="alert alert-info">{{ $syncMessage }}</div>
     @endif
 
-    <div class="tabs" style="margin-bottom:0">
-        @foreach (['' => __('All'), 'featured' => __('Featured'), 'no_photo' => __('No photo'), 'out' => __('Out of stock'), 'hidden' => __('Hidden')] as $value => $label)
-            <button type="button" wire:click="$set('filter', '{{ $value }}')" class="{{ $filter === $value ? 'is-on' : '' }}">{{ $label }}</button>
-        @endforeach
+    @if ($categories->isEmpty())
+        <div class="alert alert-warn"><x-icon name="alert" class="icon-sm" /> <span>{{ __('Make the website categories first, so you can put products in them.') }} <a href="{{ route('admin.categories') }}" class="bold">{{ __('Categories') }} →</a></span></div>
+    @endif
+
+    <div class="row-between wrap" style="align-items:flex-end">
+        <div class="tabs" style="margin-bottom:0">
+            @foreach (['' => __('All'), 'featured' => __('Featured'), 'no_category' => __('No category'), 'no_photo' => __('No photo'), 'out' => __('Out of stock'), 'hidden' => __('Hidden')] as $value => $label)
+                <button type="button" wire:click="$set('filter', '{{ $value }}')" class="{{ $filter === $value ? 'is-on' : '' }}">{{ $label }}</button>
+            @endforeach
+        </div>
+        <select wire:model.live="categoryFilter" class="select" style="width:auto; min-height:38px" aria-label="{{ __('Category') }}">
+            <option value="">{{ __('All categories') }}</option>
+            @include('partials.category-options', ['categories' => $categories])
+        </select>
     </div>
 
     <div class="card">
@@ -51,7 +61,8 @@
                                         <span class="thumb-sm">@if ($p->imageUrl())<img src="{{ $p->imageUrl() }}" alt="">@else<x-icon name="image" class="icon-sm" style="color:#9ca3af" />@endif</span>
                                         <span>
                                             <span class="bold">{{ $p->displayName() }}</span>
-                                            <span class="muted tiny" style="display:block">{{ $p->sku }} · {{ $p->categoryLabel() }}</span>
+                                            <span class="muted tiny" style="display:block">{{ $p->sku }}@if ($p->categoryLabel()) · {{ $p->categoryLabel() }}@endif</span>
+                                            @unless ($p->site_category_id)<span class="badge badge-red">{{ __('No category') }}</span>@endunless
                                             @unless ($p->mainImage)<span class="badge badge-amber">{{ __('No photo') }}</span>@endunless
                                             @unless ($p->in_shop)<span class="badge badge-red">{{ __('Removed in shop') }}</span>@endunless
                                         </span>
@@ -146,11 +157,24 @@
                         @endif
                     @endif
                 </div>
-                <div class="card-body row-between" style="border-top:1px solid var(--line)">
-                    <span class="muted">{{ __(':count selected', ['count' => bn_digits(count($selected))]) }}</span>
-                    <button type="button" class="btn" wire:click="addSelected" @disabled(count($selected) === 0) wire:loading.attr="disabled">
-                        <x-icon name="plus" class="icon-sm" /> {{ __('Add to website') }}
-                    </button>
+                <div class="card-body stack" style="border-top:1px solid var(--line)">
+                    <label class="field">
+                        <span class="label">{{ __('Put the ticked products in this website category') }} *</span>
+                        <select wire:model="addCategoryId" class="select @error('addCategoryId') is-invalid @enderror">
+                            <option value="">— {{ __('Choose a category') }} —</option>
+                            @include('partials.category-options', ['categories' => $categories])
+                        </select>
+                        @error('addCategoryId')<p class="error">{{ $message }}</p>@enderror
+                        @if ($categories->isEmpty())
+                            <p class="hint"><a href="{{ route('admin.categories') }}" class="bold">{{ __('Make categories first') }} →</a></p>
+                        @endif
+                    </label>
+                    <div class="row-between">
+                        <span class="muted">{{ __(':count selected', ['count' => bn_digits(count($selected))]) }}</span>
+                        <button type="button" class="btn" wire:click="addSelected" @disabled(count($selected) === 0) wire:loading.attr="disabled">
+                            <x-icon name="plus" class="icon-sm" /> {{ __('Add to website') }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

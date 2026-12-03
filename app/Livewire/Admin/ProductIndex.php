@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Exceptions\ShopApiException;
+use App\Models\Category;
 use App\Models\Product;
 use App\Services\CatalogSync;
 use App\Services\ShopApi;
@@ -44,6 +45,12 @@ class ProductIndex extends Component
     /** @var list<int> shop product ids ticked in the picker */
     public array $selected = [];
 
+    /** Website category the ticked products are added to. */
+    public ?int $addCategoryId = null;
+
+    #[Url(as: 'category', except: null)]
+    public ?int $categoryFilter = null;
+
     public ?string $syncMessage = null;
 
     public function updatedSearch(): void
@@ -52,6 +59,11 @@ class ProductIndex extends Component
     }
 
     public function updatedFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedCategoryFilter(): void
     {
         $this->resetPage();
     }
@@ -94,6 +106,11 @@ class ProductIndex extends Component
      */
     public function addSelected(CatalogSync $sync, ShopApi $api): void
     {
+        $this->validate(
+            ['addCategoryId' => ['required', 'integer', 'exists:categories,id']],
+            ['addCategoryId.required' => __('Choose the website category for these products.')],
+        );
+
         // Ticks can be on several pages of the picker, so fetch them all fresh.
         try {
             $rows = collect($api->lookup(array_map('intval', $this->selected)));
@@ -104,7 +121,7 @@ class ProductIndex extends Component
         }
 
         foreach ($rows as $row) {
-            $sync->add($row);
+            $sync->add($row, $this->addCategoryId);
         }
 
         $count = $rows->count();
@@ -142,7 +159,11 @@ class ProductIndex extends Component
         $search = trim($this->search);
 
         $products = Product::query()
-            ->with('mainImage')
+            ->with(['mainImage', 'category'])
+            ->when($this->categoryFilter, function ($q) {
+                $category = Category::query()->find($this->categoryFilter);
+                $category ? $q->inCategory($category) : $q;
+            })
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('name', 'like', "%{$search}%")
                 ->orWhere('name_bn', 'like', "%{$search}%")
@@ -152,6 +173,7 @@ class ProductIndex extends Component
             ->when($this->filter === 'out', fn ($q) => $q->where('stock', '<', 1))
             ->when($this->filter === 'no_photo', fn ($q) => $q->doesntHave('images'))
             ->when($this->filter === 'featured', fn ($q) => $q->where('is_featured', true))
+            ->when($this->filter === 'no_category', fn ($q) => $q->whereNull('site_category_id'))
             ->orderBy('sort_order')
             ->latest('id')
             ->paginate(30);
@@ -161,6 +183,7 @@ class ProductIndex extends Component
         return view('livewire.admin.product-index', [
             'products' => $products,
             'onSite' => $onSite,
+            'categories' => Category::query()->whereNull('parent_id')->with('children')->ordered()->get(),
         ])->title(__('Products'));
     }
 }

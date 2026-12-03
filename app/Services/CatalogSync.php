@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ShopApiException;
 use App\Models\Product;
 use Illuminate\Support\Collection;
 
@@ -17,8 +18,9 @@ class CatalogSync
      * Add a shop product to the website (or return it if already added).
      *
      * @param  array<string, mixed>  $row  product row from the shop API
+     * @param  int|null  $siteCategoryId  website category to put it in
      */
-    public function add(array $row): Product
+    public function add(array $row, ?int $siteCategoryId = null): Product
     {
         $existing = Product::query()->where('shop_product_id', (int) $row['id'])->first();
 
@@ -28,6 +30,7 @@ class CatalogSync
 
         return Product::query()->create([
             'shop_product_id' => (int) $row['id'],
+            'site_category_id' => $siteCategoryId,
             'slug' => Product::uniqueSlug((string) $row['name']),
             'is_visible' => true,
             'sort_order' => 0,
@@ -78,7 +81,7 @@ class CatalogSync
             $this->refresh($products);
 
             return true;
-        } catch (\App\Exceptions\ShopApiException $e) {
+        } catch (ShopApiException $e) {
             report($e);
 
             return false;

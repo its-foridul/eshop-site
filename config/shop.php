@@ -46,6 +46,13 @@ return [
         'pickup_address' => null,
         'pickup_address_bn' => null,
 
+        // Look (Admin → Arrange website)
+        'header_color' => '#000000',
+        'accent_color' => '#f26b1d',
+        'notice_enabled' => false,
+        'notice_text' => null,
+        'notice_text_bn' => null,
+
         // Products
         'show_out_of_stock' => true,
         'low_stock_hint' => 5,

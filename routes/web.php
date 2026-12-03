@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
  */
 Route::livewire('/', Store\Home::class)->name('home');
 Route::livewire('/shop', Store\Catalog::class)->name('shop');
+Route::livewire('/category/{category:slug}', Store\Catalog::class)->name('category');
 Route::livewire('/product/{product:slug}', Store\ProductPage::class)->name('product');
 Route::livewire('/cart', Store\CartPage::class)->name('cart');
 Route::livewire('/checkout', Store\Checkout::class)->name('checkout');
@@ -32,6 +33,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::livewire('/orders/{order}', Admin\OrderShow::class)->name('orders.show');
         Route::livewire('/products', Admin\ProductIndex::class)->name('products');
         Route::livewire('/products/{product:id}/edit', Admin\ProductEdit::class)->name('products.edit');
+        Route::livewire('/categories', Admin\CategoryIndex::class)->name('categories');
+        Route::livewire('/design', Admin\SiteDesign::class)->name('design');
         Route::livewire('/settings', Admin\SiteSettings::class)->name('settings');
 
         Route::post('/logout', function () {

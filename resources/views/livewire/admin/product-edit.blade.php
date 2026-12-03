@@ -54,6 +54,17 @@
             <form wire:submit="save" class="card" id="product-form">
                 <div class="card-head"><h2 class="card-title">{{ __('Name and details for the website') }}</h2></div>
                 <div class="card-body form-grid cols-2">
+                    <label class="field span-2">
+                        <span class="label">{{ __('Website category') }} *</span>
+                        <select wire:model="site_category_id" class="select @error('site_category_id') is-invalid @enderror">
+                            <option value="">— {{ __('Choose a category') }} —</option>
+                            @include('partials.category-options', ['categories' => $categories])
+                        </select>
+                        @error('site_category_id')<p class="error">{{ $message }}</p>@enderror
+                        @if ($categories->isEmpty())
+                            <p class="hint"><a href="{{ route('admin.categories') }}" class="bold">{{ __('Make categories first') }} →</a></p>
+                        @endif
+                    </label>
                     <label class="field">
                         <span class="label">{{ __('Name (English)') }}</span>
                         <input type="text" wire:model="name" class="input" placeholder="{{ $p->shop_name }}">
@@ -118,7 +129,7 @@
                     <dl class="spec" style="margin:0; grid-template-columns:110px 1fr">
                         <dt>{{ __('Shop name') }}</dt><dd>{{ $p->shop_name }}</dd>
                         <dt>{{ __('Code') }}</dt><dd>{{ $p->sku ?: '—' }}</dd>
-                        <dt>{{ __('Category') }}</dt><dd>{{ $p->categoryLabel() ?: '—' }}</dd>
+                        <dt>{{ __('Shop category') }}</dt><dd>{{ $p->shopCategoryLabel() ?: '—' }}</dd>
                         <dt>{{ __('Brand') }}</dt><dd>{{ $p->brand ?: '—' }}</dd>
                         <dt>{{ __('Shop price') }}</dt><dd class="bold">{{ money($p->shop_price) }}</dd>
                         <dt>{{ __('Stock') }}</dt><dd class="bold {{ $p->inStock() ? '' : 'stock-out' }}">{{ bn_digits((float) $p->stock + 0) }} {{ $p->unit }}</dd>

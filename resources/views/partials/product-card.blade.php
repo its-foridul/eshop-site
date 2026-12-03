@@ -1,4 +1,6 @@
-@php($low = (int) settings()->get('low_stock_hint'))
+@php
+    $saved = $product->savedAmount();
+@endphp
 <article class="p-card" wire:key="p-{{ $product->id }}">
     <a href="{{ route('product', $product) }}" class="p-thumb">
         @if ($product->imageUrl())
@@ -6,33 +8,29 @@
         @else
             <x-icon name="image" class="placeholder" />
         @endif
-        @if (! $product->inStock())
-            <span class="badge badge-red p-flag">{{ __('Out of stock') }}</span>
-        @elseif ($product->compare_price && (float) $product->compare_price > $product->price())
-            <span class="badge badge-amber p-flag">-{{ bn_digits(round((1 - $product->price() / (float) $product->compare_price) * 100)) }}%</span>
+        @if ($saved > 0)
+            <span class="p-save-badge">{{ __('Save: :amount', ['amount' => money($saved)]) }}</span>
         @endif
+        @unless ($product->inStock())
+            <span class="badge badge-red p-out-badge">{{ __('Out of stock') }}</span>
+        @endunless
     </a>
     <div class="p-info">
-        @if ($product->categoryLabel())
-            <span class="p-cat">{{ $product->categoryLabel() }}</span>
-        @endif
         <a href="{{ route('product', $product) }}" class="p-name">{{ $product->displayName() }}</a>
-        <div>
-            <span class="price">{{ money($product->price()) }}</span>
-            @if ($product->compare_price && (float) $product->compare_price > $product->price())
-                <span class="price-old">{{ money($product->compare_price) }}</span>
-            @endif
-        </div>
-        @if ($product->inStock() && $low > 0 && $product->maxQuantity() <= $low)
-            <span class="stock-low">{{ __('Only :qty left', ['qty' => bn_digits($product->maxQuantity())]) }}</span>
-        @endif
-        <div class="p-actions">
+        <div class="p-bottom">
+            <div class="p-prices">
+                @if ($saved > 0)<span class="old">{{ money($product->compare_price) }}</span>@endif
+                <span class="now">{{ money($product->price()) }}</span>
+            </div>
             @if ($product->inStock())
-                <button type="button" class="btn btn-sm btn-block" wire:click="addToCart({{ $product->id }})" wire:loading.attr="disabled" wire:target="addToCart({{ $product->id }})">
-                    <x-icon name="cart" class="icon-sm" /> {{ __('Add to cart') }}
-                </button>
+                <div class="p-btns">
+                    <button type="button" class="p-cart" wire:click="addToCart({{ $product->id }})" wire:loading.attr="disabled" wire:target="addToCart({{ $product->id }})" title="{{ __('Add to cart') }}" aria-label="{{ __('Add to cart') }}">
+                        <x-icon name="cart" class="icon-sm" />
+                    </button>
+                    <button type="button" class="p-buy" wire:click="buyNow({{ $product->id }})" wire:loading.attr="disabled" wire:target="buyNow({{ $product->id }})">{{ __('Buy now') }}</button>
+                </div>
             @else
-                <button type="button" class="btn btn-sm btn-block btn-light" disabled>{{ __('Out of stock') }}</button>
+                <span class="p-out">{{ __('Out of stock') }}</span>
             @endif
         </div>
     </div>

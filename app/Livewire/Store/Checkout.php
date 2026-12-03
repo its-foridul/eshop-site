@@ -69,6 +69,29 @@ class Checkout extends Component
         ]));
     }
 
+    /**
+     * Change the quantity of a cart line from the checkout summary (kept within stock).
+     */
+    public function setQuantity(int $productId, int $quantity, Cart $cart): void
+    {
+        $line = $cart->lines()->firstWhere('product.id', $productId);
+
+        if ($line) {
+            $cart->set($productId, max(1, min($quantity, max(1, $line['product']->maxQuantity()))));
+            $this->dispatch('cart-updated');
+        }
+    }
+
+    public function remove(int $productId, Cart $cart): void
+    {
+        $cart->remove($productId);
+        $this->dispatch('cart-updated');
+
+        if ($cart->isEmpty()) {
+            $this->redirectRoute('cart');
+        }
+    }
+
     public function placeOrder(OrderService $orders): void
     {
         $key = 'checkout|'.request()->ip();

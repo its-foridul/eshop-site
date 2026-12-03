@@ -5,6 +5,8 @@
         ['admin.dashboard', 'home', __('Dashboard'), null],
         ['admin.orders', 'list', __('Orders'), $newOrders],
         ['admin.products', 'box', __('Products'), null],
+        ['admin.categories', 'list', __('Categories'), null],
+        ['admin.design', 'image', __('Arrange website'), null],
         ['admin.settings', 'settings', __('Settings'), null],
     ];
 @endphp

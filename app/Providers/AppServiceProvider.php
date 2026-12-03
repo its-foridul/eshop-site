@@ -24,5 +24,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! $this->app->isProduction());
+
+        // Phones and websites often save photos as AVIF; let the upload preview show them.
+        config(['livewire.temporary_file_upload.preview_mimes' => [
+            ...config('livewire.temporary_file_upload.preview_mimes', []),
+            'avif',
+        ]]);
     }
 }
