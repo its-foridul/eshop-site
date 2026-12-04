@@ -6,7 +6,7 @@
     $specs = array_filter([
         __('Category') => $p->categoryLabel(),
         __('Brand') => $p->brand,
-        __('Fits models') => $p->compatible_models,
+        __('Fits models') => implode(', ', $p->fitsModels()) ?: null,
         __('Warranty') => $p->warranty_days ? __(':days days', ['days' => bn_digits($p->warranty_days)]) : null,
         __('Product code') => $p->sku,
         __('Unit') => $p->unit,
@@ -114,8 +114,13 @@
                     @endif
                 </div>
 
-                @if ($p->compatible_models)
-                    <p class="mt-3 small"><b>{{ __('Fits models') }}:</b> {{ $p->compatible_models }}</p>
+                @if ($p->fitsModels())
+                    <div class="fits mt-3">
+                        <span class="small bold">📱 {{ __('Fits models') }}:</span>
+                        @foreach ($p->fitsModels() as $fit)
+                            <a href="{{ route('shop', ['model' => $fit]) }}" class="fit-chip" title="{{ __('More for :model', ['model' => $fit]) }}">{{ $fit }}</a>
+                        @endforeach
+                    </div>
                 @endif
 
                 @if ($p->inStock())
@@ -128,6 +133,12 @@
                         <button type="button" class="btn btn-accent" wire:click="buyThis" wire:loading.attr="disabled">{{ __('Buy now') }}</button>
                         <button type="button" class="btn btn-light" style="border-color:var(--accent); color:var(--accent)" wire:click="add" wire:loading.attr="disabled"><x-icon name="cart" class="icon-sm" /> {{ __('Add to cart') }}</button>
                     </div>
+                @endif
+
+                @if ($whatsappLink)
+                    <a href="{{ $whatsappLink }}" target="_blank" rel="noopener" class="btn btn-block wa-order mt-3">
+                        <x-icon name="whatsapp" class="icon-sm" /> {{ __('Order on WhatsApp') }}
+                    </a>
                 @endif
 
                 @if ($phone)
@@ -170,10 +181,21 @@
     </section>
 
     @if ($related->isNotEmpty())
-        <section class="mt-8">
-            <div class="section-head"><h2>{{ __('Related products') }}</h2></div>
+        <section class="s-section">
+            <div class="s-title"><h2>{{ __('Related products') }}</h2></div>
             <div class="grid-products cols-5">
                 @foreach ($related as $product)
+                    @include('partials.product-card', ['product' => $product])
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if ($recent->isNotEmpty())
+        <section class="s-section">
+            <div class="s-title"><h2>{{ __('Recently viewed') }}</h2></div>
+            <div class="grid-products cols-5">
+                @foreach ($recent as $product)
                     @include('partials.product-card', ['product' => $product])
                 @endforeach
             </div>

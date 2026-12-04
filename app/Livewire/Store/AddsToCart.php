@@ -36,6 +36,13 @@ trait AddsToCart
 
         $this->dispatch('cart-updated');
         $this->dispatch('added-to-cart', message: __('“:name” added to cart', ['name' => $product->displayName()]));
+        $this->dispatch('pixel', name: 'AddToCart', data: [
+            'content_ids' => [(string) $product->shop_product_id],
+            'content_name' => $product->displayName(),
+            'content_type' => 'product',
+            'value' => $product->price(),
+            'currency' => 'BDT',
+        ]);
 
         return true;
     }

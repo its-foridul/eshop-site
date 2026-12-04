@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
     {
         User::query()->firstOrCreate(
             ['email' => 'admin@shop.local'],
-            ['name' => 'Admin', 'password' => 'password'],
+            ['name' => 'Admin', 'password' => 'password', 'role' => 'owner'],
         );
     }
 }

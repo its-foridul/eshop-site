@@ -20,7 +20,7 @@ use Livewire\WithFileUploads;
 #[Layout('layouts::admin')]
 class ProductEdit extends Component
 {
-    use WithFileUploads;
+    use RequiresArea, WithFileUploads;
 
     public Product $product;
 
@@ -44,6 +44,8 @@ class ProductEdit extends Component
 
     public ?int $site_category_id = null;
 
+    public string $extra_models = '';
+
     /** @var array<int, TemporaryUploadedFile> */
     public array $photos = [];
 
@@ -65,6 +67,7 @@ class ProductEdit extends Component
             'is_featured' => (bool) $product->is_featured,
             'sort_order' => (int) $product->sort_order,
             'site_category_id' => $product->site_category_id,
+            'extra_models' => (string) $product->extra_models,
         ]);
     }
 
@@ -81,13 +84,14 @@ class ProductEdit extends Component
             'is_featured' => 'boolean',
             'sort_order' => 'integer|min:-9999|max:9999',
             'site_category_id' => 'required|integer|exists:categories,id',
+            'extra_models' => 'nullable|string|max:500',
         ], [], [
             'online_price' => __('Online price'),
             'compare_price' => __('Old price (crossed out)'),
             'site_category_id' => __('Category'),
         ]);
 
-        foreach (['name', 'name_bn', 'description', 'description_bn', 'online_price', 'compare_price'] as $field) {
+        foreach (['name', 'name_bn', 'description', 'description_bn', 'online_price', 'compare_price', 'extra_models'] as $field) {
             $data[$field] = trim((string) $data[$field]) === '' ? null : $data[$field];
         }
 
@@ -178,6 +182,11 @@ class ProductEdit extends Component
 
         session()->flash('ok', __('Removed from the website.'));
         $this->redirectRoute('admin.products');
+    }
+
+    protected function area(): string
+    {
+        return 'products';
     }
 
     public function render(): View

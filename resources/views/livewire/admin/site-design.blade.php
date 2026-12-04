@@ -12,6 +12,7 @@
         <button type="button" wire:click="$set('tab', 'banners')" class="{{ $tab === 'banners' ? 'is-on' : '' }}">{{ __('Banners') }}</button>
         <button type="button" wire:click="$set('tab', 'sections')" class="{{ $tab === 'sections' ? 'is-on' : '' }}">{{ __('Home page sections') }}</button>
         <button type="button" wire:click="$set('tab', 'look')" class="{{ $tab === 'look' ? 'is-on' : '' }}">{{ __('Notice & colours') }}</button>
+        <button type="button" wire:click="$set('tab', 'brands')" class="{{ $tab === 'brands' ? 'is-on' : '' }}">{{ __('Brands') }}</button>
         <a href="{{ route('admin.categories') }}" class="row" style="padding:10px 14px; font-weight:600; color:var(--muted)">{{ __('Menu & categories') }} →</a>
     </div>
 
@@ -165,6 +166,57 @@
                 <div class="span-2"><button type="submit" class="btn"><x-icon name="plus" class="icon-sm" /> {{ __('Add section') }}</button></div>
             </div>
         </form>
+    @endif
+
+    {{-- ================= Brands ================= --}}
+    @if ($tab === 'brands')
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">{{ __('Brand logos (home page brand row)') }}</h2>
+                <span class="muted small">{{ __('Brands come from your products by themselves.') }}</span>
+            </div>
+            @if ($brands->isEmpty())
+                <div class="card-body muted">{{ __('No brands yet. Add products that have a brand in the shop software.') }}</div>
+            @else
+                <div class="table-wrap">
+                    <table class="table">
+                        <tbody>
+                            @foreach ($brands as $brand)
+                                <tr wire:key="brand-{{ $brand->id }}" style="{{ $brand->show_on_home ? '' : 'opacity:.55' }}">
+                                    <td class="nowrap" style="width:1%">
+                                        <button type="button" class="icon-btn" style="width:30px;height:30px" wire:click="moveBrand({{ $brand->id }}, -1)" @disabled($loop->first) title="{{ __('Move up') }}">↑</button>
+                                        <button type="button" class="icon-btn" style="width:30px;height:30px" wire:click="moveBrand({{ $brand->id }}, 1)" @disabled($loop->last) title="{{ __('Move down') }}">↓</button>
+                                    </td>
+                                    <td style="width:130px">
+                                        <span class="brand-tile" style="height:56px; padding:6px; box-shadow:none; border:1px solid var(--line)">
+                                            @if ($brand->logoUrl())<img src="{{ $brand->logoUrl() }}" alt="" style="max-height:40px">@else<span style="font-size:14px">{{ $brand->name }}</span>@endif
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <p class="bold">{{ $brand->name }}</p>
+                                        <label class="btn btn-sm btn-light mt-1" style="cursor:pointer">
+                                            <input type="file" wire:model="brandLogos.{{ $brand->id }}" accept="image/*" class="sr-only">
+                                            <x-icon name="image" class="icon-sm" /> {{ $brand->logo_path ? __('Change logo') : __('Upload logo') }}
+                                        </label>
+                                        <span wire:loading wire:target="brandLogos.{{ $brand->id }}" class="muted small">{{ __('Uploading…') }}</span>
+                                        @if ($brand->logo_path)
+                                            <button type="button" class="btn btn-sm btn-ghost" style="color:var(--danger)" wire:click="removeBrandLogo({{ $brand->id }})">{{ __('Remove') }}</button>
+                                        @endif
+                                        @error("brandLogos.{$brand->id}")<p class="error">{{ $message }}</p>@enderror
+                                    </td>
+                                    <td class="right">
+                                        <button type="button" class="btn btn-sm {{ $brand->show_on_home ? 'btn-light' : '' }}" wire:click="toggleBrand({{ $brand->id }})">
+                                            <x-icon :name="$brand->show_on_home ? 'eye' : 'eye-off'" class="icon-sm" /> {{ $brand->show_on_home ? __('Showing') : __('Hidden') }}
+                                        </button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+        <p class="hint">{{ __('Tip: a logo on a white or clear background looks best, about 300 × 120.') }}</p>
     @endif
 
     {{-- ================= Notice & colours ================= --}}

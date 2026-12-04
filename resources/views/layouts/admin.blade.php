@@ -1,14 +1,17 @@
 @php
     $siteName = settings()->localized('site_name');
-    $newOrders = \App\Models\Order::query()->where('status', \App\Enums\OrderStatus::Pending)->count();
-    $nav = [
-        ['admin.dashboard', 'home', __('Dashboard'), null],
-        ['admin.orders', 'list', __('Orders'), $newOrders],
-        ['admin.products', 'box', __('Products'), null],
-        ['admin.categories', 'list', __('Categories'), null],
-        ['admin.design', 'image', __('Arrange website'), null],
-        ['admin.settings', 'settings', __('Settings'), null],
-    ];
+    $me = auth()->user();
+    $newOrders = $me->canUse('orders') ? \App\Models\Order::query()->where('status', \App\Enums\OrderStatus::Pending)->count() : null;
+    // [route, icon, label, badge, area the user needs (null = everyone)]
+    $nav = array_filter([
+        ['admin.dashboard', 'home', __('Dashboard'), null, null],
+        ['admin.orders', 'list', __('Orders'), $newOrders, 'orders'],
+        ['admin.products', 'box', __('Products'), null, 'products'],
+        ['admin.categories', 'list', __('Categories'), null, 'categories'],
+        ['admin.design', 'image', __('Arrange website'), null, 'design'],
+        ['admin.settings', 'settings', __('Settings'), null, 'settings'],
+        ['admin.staff', 'shield', __('Staff & access'), null, 'staff'],
+    ], fn ($item) => $item[4] === null || $me->canUse($item[4]));
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -32,7 +35,7 @@
                 <span>{{ $siteName }}</span>
             </a>
             <nav class="side-nav">
-                @foreach ($nav as [$route, $icon, $label, $count])
+                @foreach ($nav as [$route, $icon, $label, $count, $area])
                     <a href="{{ route($route) }}" class="{{ request()->routeIs($route) || request()->routeIs($route.'.*') ? 'is-on' : '' }}">
                         <x-icon :name="$icon" class="icon-sm" /> {{ $label }}
                         @if ($count)<span class="count">{{ bn_digits($count) }}</span>@endif
@@ -41,7 +44,8 @@
                 <a href="{{ route('home') }}" target="_blank"><x-icon name="external" class="icon-sm" /> {{ __('View website') }}</a>
             </nav>
             <div class="sidebar-foot">
-                <p class="bold" style="color:#fff">{{ auth()->user()->name }}</p>
+                <a href="{{ route('admin.account') }}" class="bold" style="color:#fff; display:block" title="{{ __('My account') }}">{{ $me->name }} <x-icon name="edit" class="icon-sm" style="width:13px;height:13px; opacity:.7" /></a>
+                <p class="tiny" style="opacity:.7">{{ $me->isOwner() ? __('Owner') : __('Staff') }}</p>
                 <div class="row-between mt-2">
                     <form method="post" action="{{ route('locale') }}" class="lang-switch" style="border-color:rgba(255,255,255,.2)">
                         @csrf

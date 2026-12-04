@@ -620,3 +620,86 @@ body.store { background: #f2f4f8; overflow-x: hidden; }
 .lb-thumbs button { width: 58px; height: 58px; flex: none; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #fff; cursor: pointer; opacity: .6; }
 .lb-thumbs button.is-on { border-color: var(--accent); opacity: 1; }
 .lb-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+
+/* "Ostad" logo (login page) */
+.ostad-logo { display: inline-flex; align-items: center; gap: 12px; justify-content: center; }
+.ostad-badge { flex: none; filter: drop-shadow(0 8px 16px rgba(242, 107, 29, .35)); }
+.ostad-word { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
+.ostad-name { font-family: "Poppins", "Hind Siliguri", system-ui, sans-serif; font-size: 40px; font-weight: 800; letter-spacing: -1px; background: linear-gradient(90deg, #111827 0%, #111827 55%, #f26b1d 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ostad-sub { margin-top: 5px; font-size: 11.5px; font-weight: 700; letter-spacing: .42em; text-transform: uppercase; color: #f26b1d; padding-left: 2px; }
+.ostad-logo-sm .ostad-name { font-size: 26px; }
+.ostad-logo-sm .ostad-sub { font-size: 9px; }
+.login-title { color: var(--muted); font-size: 14.5px; font-weight: 500; }
+.login-wrap { background: radial-gradient(1200px 600px at 85% 110%, rgba(242,107,29,.35), transparent 60%), radial-gradient(900px 500px at 0% -10%, rgba(251,191,36,.18), transparent 60%), #0b0f19; }
+.login-card { border-radius: 18px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.55); border: 0; }
+.login-card .btn[type="submit"] { background: linear-gradient(90deg, #f26b1d, #e4400b); }
+.login-card .btn[type="submit"]:hover { filter: brightness(.95); }
+.login-card .input:focus { border-color: #f26b1d; box-shadow: 0 0 0 3px rgba(242, 107, 29, .18); }
+.login-card .check input { accent-color: #f26b1d; }
+
+/* Phone model finder (home) */
+.model-finder { margin-top: 16px; background: #fff; border-radius: 10px; box-shadow: var(--shadow); padding: 14px; display: grid; gap: 12px; align-items: center; border-left: 4px solid var(--accent); }
+@media (min-width: 900px) { .model-finder { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); padding: 16px 20px; } }
+.model-finder-text { display: flex; gap: 12px; align-items: center; }
+.model-finder-text b { display: block; font-size: 16px; }
+.model-finder-icon { width: 46px; height: 46px; border-radius: 12px; background: #fff4ec; color: var(--accent); display: grid; place-items: center; flex: none; }
+.model-finder-input { display: flex; }
+.model-finder-input input { flex: 1; min-width: 0; height: 46px; border: 2px solid var(--accent); border-right: 0; border-radius: 10px 0 0 10px; padding: 0 14px; font-size: 15px; outline: none; }
+.model-finder-input button { border: 0; background: var(--accent); color: #fff; font-weight: 600; padding: 0 18px; border-radius: 0 10px 10px 0; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* Brand row */
+.brand-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .brand-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .brand-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; } }
+.brand-tile { background: #fff; border-radius: 10px; height: 84px; display: grid; place-items: center; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); transition: box-shadow .2s, transform .2s; }
+.brand-tile:hover { box-shadow: 0 8px 20px -6px rgba(0,0,0,.18); transform: translateY(-2px); }
+.brand-tile img { max-width: 100%; max-height: 52px; object-fit: contain; filter: grayscale(.2); }
+.brand-tile:hover img { filter: none; }
+.brand-tile span { font-weight: 800; font-size: 18px; letter-spacing: .3px; color: #374151; text-align: center; }
+
+/* Product page: fits-model chips, WhatsApp order button */
+.fits { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fit-chip { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: #fff4ec; color: var(--accent); border: 1px solid #ffd9c2; }
+.fit-chip:hover { background: var(--accent); color: #fff; }
+.wa-order { background: #25d366; color: #fff; }
+.wa-order:hover { background: #1ebe5a; }
+
+/* Ostad logo on the dark header + header that shrinks on scroll */
+.ostad-on-dark .ostad-name { background: linear-gradient(90deg, #fff 0%, #fff 55%, #fbbf24 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ostad-on-dark .ostad-badge { filter: none; }
+.s-logo .ostad-logo { gap: 9px; }
+.s-header .container, .s-logo .ostad-badge, .s-logo .ostad-name, .s-logo img { transition: all .2s ease; }
+.s-header.is-small .container { min-height: 54px; }
+.s-header.is-small .s-logo .ostad-badge { width: 32px; height: 32px; }
+.s-header.is-small .s-logo .ostad-name { font-size: 21px; }
+.s-header.is-small .s-logo .ostad-sub { display: none; }
+.s-header.is-small .s-logo img { height: 32px; }
+.s-header.is-small .s-act .sub { display: none; }
+@media (max-width: 899px) { .s-logo .ostad-badge { width: 32px; height: 32px; } .s-logo .ostad-name { font-size: 21px; } .s-logo .ostad-sub { font-size: 7.5px; } }
+
+/* Quick view */
+.p-quick { position: absolute; left: 50%; bottom: 10px; transform: translate(-50%, 8px); opacity: 0; display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 999px; background: rgba(17,24,39,.85); color: #fff; font-size: 12.5px; padding: 6px 12px; cursor: pointer; transition: opacity .2s, transform .2s; white-space: nowrap; }
+.p-card:hover .p-quick, .p-quick:focus-visible { opacity: 1; transform: translate(-50%, 0); }
+@media (hover: none) { .p-quick { opacity: 1; transform: none; left: auto; right: 8px; bottom: 8px; padding: 7px; } .p-quick span { display: none; } }
+.qv-back { position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.qv { position: relative; width: 100%; max-width: 860px; max-height: calc(100vh - 32px); overflow-y: auto; background: #fff; border-radius: 14px; display: grid; gap: 20px; padding: 20px; box-shadow: var(--shadow-lg); }
+@media (min-width: 760px) { .qv { grid-template-columns: 1fr 1fr; padding: 24px; } }
+.qv-close { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #f3f4f6; cursor: pointer; display: grid; place-items: center; z-index: 2; }
+.qv-main { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.qv-main img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
+.qv-thumbs { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
+.qv-thumbs button { width: 56px; height: 56px; flex: none; padding: 0; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; cursor: pointer; }
+.qv-thumbs button.is-on { border-color: var(--accent); }
+.qv-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.qv-title { font-size: 20px; font-weight: 700; padding-right: 40px; }
+.qv-desc { color: #4b5563; font-size: 14px; white-space: pre-line; }
+@media (max-width: 759px) { .qv-back { align-items: flex-end; padding: 0; } .qv { border-radius: 16px 16px 0 0; max-height: 92vh; } }
+
+/* Loading placeholders (skeleton) */
+.skeleton-card { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.skeleton-card .sk-img { aspect-ratio: 1 / 1; }
+.skeleton-card .sk-line { height: 12px; margin: 12px; border-radius: 6px; }
+.skeleton-card .sk-line.short { width: 45%; }
+.sk-img, .sk-line { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%); background-size: 200% 100%; animation: sk-shine 1.2s ease-in-out infinite; }
+@keyframes sk-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.p-thumb { background: #f7f8fa; }

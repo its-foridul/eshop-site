@@ -13,7 +13,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::admin')]
 class OrderIndex extends Component
 {
-    use WithPagination;
+    use RequiresArea, WithPagination;
 
     #[Url(except: '')]
     public string $status = '';
@@ -24,6 +24,11 @@ class OrderIndex extends Component
     public function updated(): void
     {
         $this->resetPage();
+    }
+
+    protected function area(): string
+    {
+        return 'orders';
     }
 
     public function render(): View

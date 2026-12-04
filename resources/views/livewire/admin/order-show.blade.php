@@ -107,6 +107,31 @@
                     </div>
                 </div>
             </section>
+
+            <section class="card">
+                <div class="card-head"><h2 class="card-title">{{ __('History') }}</h2></div>
+                <div class="card-body">
+                    <ul class="stack" style="list-style:none; margin:0; padding:0; --gap:10px">
+                        @foreach ($o->logs as $log)
+                            <li class="row" style="align-items:flex-start">
+                                <x-icon name="check" class="icon-sm" style="color:var(--ok); margin-top:3px" />
+                                <span class="grow">
+                                    <b>{{ $log->label() }}</b>
+                                    @if ($log->note)<span class="muted"> · {{ $log->note }}</span>@endif
+                                    <span class="muted small" style="display:block">{{ $log->user?->name ?? __('System') }} · {{ bn_digits($log->created_at->format('d M Y, h:i A')) }}</span>
+                                </span>
+                            </li>
+                        @endforeach
+                        <li class="row" style="align-items:flex-start">
+                            <x-icon name="cart" class="icon-sm" style="color:var(--muted); margin-top:3px" />
+                            <span class="grow">
+                                <b>{{ __('Order placed by customer') }}</b>
+                                <span class="muted small" style="display:block">{{ bn_digits($o->created_at->format('d M Y, h:i A')) }}</span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            </section>
         </div>
 
         <aside class="stack" style="--gap:16px">

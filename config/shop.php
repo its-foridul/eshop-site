@@ -46,7 +46,11 @@ return [
         'pickup_address' => null,
         'pickup_address_bn' => null,
 
+        // Marketing
+        'fb_pixel_id' => null,
+
         // Look (Admin → Arrange website)
+        'header_logo' => 'ostad',
         'header_color' => '#000000',
         'accent_color' => '#f26b1d',
         'notice_enabled' => false,

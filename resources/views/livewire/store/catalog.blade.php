@@ -32,6 +32,21 @@
                     <x-icon name="chevron-right" class="icon-sm" style="transform:rotate(90deg)" />
                 </button>
                 <div x-show="open" x-collapse class="filter-body stack">
+                    <label class="field">
+                        <span class="label">{{ __('Your phone model') }}</span>
+                        <input type="search" wire:model.live.debounce.500ms="model" list="known-models" class="input" style="min-height:38px" placeholder="{{ __('e.g. Redmi Note 13') }}">
+                    </label>
+                    @if ($brands->isNotEmpty())
+                        <label class="field">
+                            <span class="label">{{ __('Brand') }}</span>
+                            <select wire:model.live="brand" class="select" style="min-height:38px">
+                                <option value="">{{ __('All brands') }}</option>
+                                @foreach ($brands as $item)
+                                    <option value="{{ $item->slug }}">{{ $item->name }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                    @endif
                     <div>
                         <p class="label">{{ __('Price range') }} (৳)</p>
                         <div class="price-inputs">
@@ -40,7 +55,7 @@
                         </div>
                     </div>
                     <label class="check"><input type="checkbox" wire:model.live="inStock"> {{ __('In stock only') }}</label>
-                    @if ($inStock || $minPrice !== '' || $maxPrice !== '')
+                    @if ($inStock || $minPrice !== '' || $maxPrice !== '' || $model !== '' || $brand !== '')
                         <button type="button" class="btn btn-light btn-sm" wire:click="clearFilters">{{ __('Clear filters') }}</button>
                     @endif
                 </div>
@@ -48,8 +63,22 @@
         </aside>
 
         <div>
+            <datalist id="known-models">
+                @foreach ($knownModels as $known)
+                    <option value="{{ $known }}">
+                @endforeach
+            </datalist>
+
             <div class="page-head">
                 <h1>{{ $heading }}</h1>
+                @if ($model !== '')
+                    <p class="muted small mt-1">{{ __('Products that fit :model. Not sure? Ask us on WhatsApp.', ['model' => $model]) }}
+                        <button type="button" class="btn btn-ghost btn-sm" wire:click="$set('model', '')">✕ {{ __('Clear') }}</button></p>
+                @endif
+                {{-- Phone model search on small screens (the sidebar is hidden there) --}}
+                <div class="hide-desktop mt-2">
+                    <input type="search" wire:model.live.debounce.500ms="model" list="known-models" class="input" style="min-height:40px" placeholder="📱 {{ __('Your phone model, e.g. Redmi Note 13') }}">
+                </div>
                 @if ($subCategories->isNotEmpty())
                     <div class="sub-chips">
                         @foreach ($subCategories as $sub)
@@ -88,21 +117,34 @@
                 </div>
             </div>
 
-            @if ($products->isEmpty())
-                <div class="card empty">
-                    <x-icon name="search" />
-                    <p class="bold">{{ __('No products found.') }}</p>
-                    <p class="muted mt-1">{{ __('Try another word or phone model.') }}</p>
-                    <a href="{{ route('shop') }}" class="btn btn-light mt-4">{{ __('See all products') }}</a>
-                </div>
-            @else
-                <div class="grid-products">
-                    @foreach ($products as $product)
-                        @include('partials.product-card', ['product' => $product])
-                    @endforeach
-                </div>
-                @include('partials.pager', ['paginator' => $products])
-            @endif
+            @php
+                $filterTargets = 'search, sort, inStock, minPrice, maxPrice, perPage, model, brand, clearFilters, gotoPage, nextPage, previousPage';
+            @endphp
+
+            {{-- Grey placeholders while the list reloads after a filter change --}}
+            <div class="grid-products" wire:loading.grid wire:target="{{ $filterTargets }}" style="display:none">
+                @for ($i = 0; $i < 8; $i++)
+                    <div class="skeleton-card" aria-hidden="true"><div class="sk-img"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+                @endfor
+            </div>
+
+            <div wire:loading.remove wire:target="{{ $filterTargets }}">
+                @if ($products->isEmpty())
+                    <div class="card empty">
+                        <x-icon name="search" />
+                        <p class="bold">{{ __('No products found.') }}</p>
+                        <p class="muted mt-1">{{ __('Try another word or phone model.') }}</p>
+                        <a href="{{ route('shop') }}" class="btn btn-light mt-4">{{ __('See all products') }}</a>
+                    </div>
+                @else
+                    <div class="grid-products">
+                        @foreach ($products as $product)
+                            @include('partials.product-card', ['product' => $product])
+                        @endforeach
+                    </div>
+                    @include('partials.pager', ['paginator' => $products])
+                @endif
+            </div>
         </div>
     </div>
 </div>

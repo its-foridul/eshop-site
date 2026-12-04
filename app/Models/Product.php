@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 /**
  * A shop product picked for the website.
  */
-#[Fillable(['shop_product_id', 'site_category_id', 'slug', 'sku', 'shop_name', 'name', 'name_bn', 'description', 'description_bn', 'category_id', 'category_name', 'category_name_bn', 'brand', 'compatible_models', 'warranty_days', 'unit', 'shop_price', 'online_price', 'compare_price', 'stock', 'shop_image_url', 'is_visible', 'is_featured', 'in_shop', 'sort_order', 'synced_at'])]
+#[Fillable(['shop_product_id', 'site_category_id', 'slug', 'sku', 'shop_name', 'name', 'name_bn', 'description', 'description_bn', 'category_id', 'category_name', 'category_name_bn', 'brand', 'compatible_models', 'extra_models', 'warranty_days', 'unit', 'shop_price', 'online_price', 'compare_price', 'stock', 'shop_image_url', 'is_visible', 'is_featured', 'in_shop', 'sort_order', 'synced_at'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -54,6 +54,62 @@ class Product extends Model
     public function scopeInCategory(Builder $query, Category $category): void
     {
         $query->whereIn('site_category_id', $category->familyIds());
+    }
+
+    /**
+     * Products that fit a phone model (shop "fits models" or the website's extra models).
+     * "redmi note13" also finds "Redmi Note 13": spaces and case are ignored.
+     *
+     * @param  Builder<Product>  $query
+     */
+    public function scopeFitsModel(Builder $query, string $model): void
+    {
+        $squeezed = str_replace(' ', '', mb_strtolower(trim($model)));
+
+        $query->where(function (Builder $query) use ($squeezed) {
+            foreach (['compatible_models', 'extra_models', 'name', 'shop_name'] as $column) {
+                $query->orWhereRaw("REPLACE(LOWER(COALESCE({$column}, '')), ' ', '') LIKE ?", ["%{$squeezed}%"]);
+            }
+        });
+    }
+
+    /**
+     * Phone models this product fits, as a clean list.
+     *
+     * @return list<string>
+     */
+    public function fitsModels(): array
+    {
+        return static::splitModels($this->compatible_models.','.$this->extra_models);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function splitModels(?string $text): array
+    {
+        $models = preg_split('/[,;\/|\n]+/u', (string) $text) ?: [];
+
+        return array_values(array_unique(array_filter(array_map(fn ($model) => trim(preg_replace('/\s+/', ' ', $model)), $models), fn ($model) => mb_strlen($model) >= 2)));
+    }
+
+    /**
+     * Every phone model named on visible products, for the model search suggestions.
+     *
+     * @return list<string>
+     */
+    public static function knownModels(): array
+    {
+        return once(function () {
+            $models = static::query()->onSite()->get(['compatible_models', 'extra_models'])
+                ->flatMap(fn (Product $product) => $product->fitsModels())
+                ->unique(fn ($model) => mb_strtolower($model))
+                ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+                ->values()
+                ->all();
+
+            return $models;
+        });
     }
 
     /**

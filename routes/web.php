@@ -27,15 +27,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::livewire('/login', Admin\Login::class)->name('login');
     });
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', 'active'])->group(function () {
         Route::livewire('/', Admin\Dashboard::class)->name('dashboard');
-        Route::livewire('/orders', Admin\OrderIndex::class)->name('orders');
-        Route::livewire('/orders/{order}', Admin\OrderShow::class)->name('orders.show');
-        Route::livewire('/products', Admin\ProductIndex::class)->name('products');
-        Route::livewire('/products/{product:id}/edit', Admin\ProductEdit::class)->name('products.edit');
-        Route::livewire('/categories', Admin\CategoryIndex::class)->name('categories');
-        Route::livewire('/design', Admin\SiteDesign::class)->name('design');
-        Route::livewire('/settings', Admin\SiteSettings::class)->name('settings');
+        Route::livewire('/account', Admin\MyAccount::class)->name('account');
+
+        // Each page needs its area ticked for the staff member (the owner has all).
+        Route::livewire('/orders', Admin\OrderIndex::class)->name('orders')->can('orders');
+        Route::livewire('/orders/{order}', Admin\OrderShow::class)->name('orders.show')->can('orders');
+        Route::livewire('/products', Admin\ProductIndex::class)->name('products')->can('products');
+        Route::livewire('/products/{product:id}/edit', Admin\ProductEdit::class)->name('products.edit')->can('products');
+        Route::livewire('/categories', Admin\CategoryIndex::class)->name('categories')->can('categories');
+        Route::livewire('/design', Admin\SiteDesign::class)->name('design')->can('design');
+        Route::livewire('/settings', Admin\SiteSettings::class)->name('settings')->can('settings');
+        Route::livewire('/staff', Admin\StaffIndex::class)->name('staff')->can('staff');
 
         Route::post('/logout', function () {
             Auth::logout();

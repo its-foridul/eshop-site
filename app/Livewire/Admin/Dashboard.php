@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\OrderStatus;
+use App\Exceptions\ShopApiException;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\ShopApi;
@@ -23,7 +24,7 @@ class Dashboard extends Component
             $info = $api->ping();
             $this->shopOk = true;
             $this->shopStatus = __('Connected to :shop (branch: :branch)', ['shop' => $info['shop_name'] ?? '—', 'branch' => $info['branch']['name'] ?? '—']);
-        } catch (\App\Exceptions\ShopApiException $e) {
+        } catch (ShopApiException $e) {
             $this->shopOk = false;
             $this->shopStatus = $e->getMessage();
         }
@@ -33,7 +34,12 @@ class Dashboard extends Component
     {
         $delivered = Order::query()->where('status', OrderStatus::Delivered);
 
+        $user = auth()->user();
+
         return view('livewire.admin.dashboard', [
+            'canOrders' => $user->canUse('orders'),
+            'canProducts' => $user->canUse('products'),
+            'canSales' => $user->canUse('sales'),
             'pending' => Order::query()->where('status', OrderStatus::Pending)->count(),
             'open' => Order::query()->whereIn('status', [OrderStatus::Confirmed, OrderStatus::Packed, OrderStatus::Shipped])->count(),
             'todaySales' => (float) (clone $delivered)->whereDate('delivered_at', today())->sum('total'),

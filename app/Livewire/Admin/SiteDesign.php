@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Enums\BannerPosition;
 use App\Enums\HomeSectionType;
 use App\Models\Banner;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\HomeSection;
 use App\Services\ImageService;
@@ -25,7 +26,7 @@ use Livewire\WithFileUploads;
 #[Layout('layouts::admin')]
 class SiteDesign extends Component
 {
-    use WithFileUploads;
+    use RequiresArea, WithFileUploads;
 
     #[Url]
     public string $tab = 'banners';
@@ -246,6 +247,44 @@ class SiteDesign extends Component
         $this->accentColor = $accent;
     }
 
+    /*
+     * ---------- Brands ----------
+     */
+
+    /** @var array<int, TemporaryUploadedFile|null> brand id => new logo */
+    public array $brandLogos = [];
+
+    /**
+     * Save a logo picked for a brand (runs as soon as the file is chosen).
+     */
+    public function updatedBrandLogos(mixed $file, string $brandId, ImageService $images): void
+    {
+        $this->validate(["brandLogos.{$brandId}" => ['image', 'max:2048']], [], ["brandLogos.{$brandId}" => __('Logo')]);
+
+        $brand = Brand::query()->findOrFail((int) $brandId);
+        $images->delete($brand->logo_path);
+        $brand->update(['logo_path' => $images->store($this->brandLogos[$brandId], 'brands', 400)]);
+        unset($this->brandLogos[$brandId]);
+    }
+
+    public function removeBrandLogo(int $id, ImageService $images): void
+    {
+        $brand = Brand::query()->findOrFail($id);
+        $images->delete($brand->logo_path);
+        $brand->update(['logo_path' => null]);
+    }
+
+    public function toggleBrand(int $id): void
+    {
+        $brand = Brand::query()->findOrFail($id);
+        $brand->update(['show_on_home' => ! $brand->show_on_home]);
+    }
+
+    public function moveBrand(int $id, int $direction): void
+    {
+        $this->swapOrder(Brand::query(), Brand::query()->findOrFail($id), $direction);
+    }
+
     /**
      * Swap a row with its neighbour in display order, renumbering the whole list first.
      *
@@ -269,13 +308,23 @@ class SiteDesign extends Component
         $neighbour->update(['sort_order' => $index]);
     }
 
+    protected function area(): string
+    {
+        return 'design';
+    }
+
     public function render(): View
     {
         $banners = Banner::query()->orderBy('sort_order')->orderBy('id')->get()->groupBy(fn (Banner $banner) => $banner->position->value);
         $sections = HomeSection::query()->with('category')->orderBy('sort_order')->orderBy('id')->get();
         $existingTypes = $sections->map(fn (HomeSection $section) => $section->type)->all();
 
+        if ($this->tab === 'brands') {
+            Brand::syncFromProducts();
+        }
+
         return view('livewire.admin.site-design', [
+            'brands' => $this->tab === 'brands' ? Brand::query()->orderBy('sort_order')->orderBy('name')->get() : collect(),
             'positions' => BannerPosition::cases(),
             'banners' => $banners,
             'sections' => $sections,

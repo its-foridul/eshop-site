@@ -34,10 +34,15 @@ class Login extends Component
             throw ValidationException::withMessages(['email' => __('Email or password is wrong.')]);
         }
 
+        if (! Auth::user()->is_active) {
+            Auth::logout();
+            throw ValidationException::withMessages(['email' => __('Your login is switched off. Please contact the owner.')]);
+        }
+
         RateLimiter::clear($key);
         session()->regenerate();
 
-        $this->redirectIntended(route('admin.dashboard'));
+        $this->redirectIntended(route(Auth::user()->homeRoute()));
     }
 
     public function render(): View

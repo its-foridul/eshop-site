@@ -22,6 +22,14 @@ class OrderPlaced extends Component
 
     public function render(): View
     {
-        return view('livewire.store.order-placed')->title(__('Thank you!'));
+        return view('livewire.store.order-placed')->title(__('Thank you!'))->layoutData([
+            'pixelEvent' => ['Purchase', [
+                'value' => (float) $this->order->total,
+                'currency' => 'BDT',
+                'content_ids' => $this->order->items->map(fn ($item) => (string) $item->shop_product_id)->all(),
+                'content_type' => 'product',
+                'num_items' => $this->order->items->sum('quantity'),
+            ]],
+        ]);
     }
 }

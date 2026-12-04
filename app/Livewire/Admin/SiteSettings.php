@@ -15,13 +15,13 @@ use Livewire\WithFileUploads;
 #[Layout('layouts::admin')]
 class SiteSettings extends Component
 {
-    use WithFileUploads;
+    use RequiresArea, WithFileUploads;
 
     private const TEXT = [
         'site_name', 'site_name_bn', 'tagline', 'tagline_bn', 'phone', 'whatsapp', 'email', 'address', 'address_bn', 'facebook_url',
         'bkash_number', 'nagad_number', 'mobile_payment_note', 'mobile_payment_note_bn',
         'delivery_charge_inside', 'delivery_charge_outside', 'free_delivery_over', 'pickup_address', 'pickup_address_bn',
-        'default_locale', 'low_stock_hint',
+        'default_locale', 'low_stock_hint', 'fb_pixel_id', 'header_logo',
     ];
 
     private const FLAGS = ['cod_enabled', 'delivery_enabled', 'pickup_enabled', 'show_out_of_stock'];
@@ -74,6 +74,8 @@ class SiteSettings extends Component
             'form.pickup_address_bn' => 'nullable|string|max:255',
             'form.default_locale' => 'required|in:bn,en',
             'form.low_stock_hint' => 'nullable|integer|min:0|max:1000',
+            'form.fb_pixel_id' => ['nullable', 'regex:/^\d{6,20}$/'],
+            'form.header_logo' => 'required|in:ostad,upload',
             'logo' => 'nullable|image|max:4096',
             'banner' => 'nullable|image|max:8192',
         ]);
@@ -128,6 +130,11 @@ class SiteSettings extends Component
 
         session()->flash('ok', __('Password changed.'));
         $this->redirectRoute('admin.settings');
+    }
+
+    protected function area(): string
+    {
+        return 'settings';
     }
 
     public function render(Settings $settings): View

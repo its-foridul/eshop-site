@@ -12,6 +12,10 @@ enum HomeSectionType: string
     case FeaturedProducts = 'featured_products';
     case NewArrivals = 'new_arrivals';
     case CategoryProducts = 'category_products';
+    case Brands = 'brands';
+    case RecentlyViewed = 'recently_viewed';
+    case Testimonials = 'testimonials';
+    case FlashSale = 'flash_sale';
 
     public function label(): string
     {

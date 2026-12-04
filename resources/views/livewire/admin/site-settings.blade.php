@@ -117,6 +117,22 @@
             </div>
         </section>
 
+        {{-- Website logo and Facebook --}}
+        <section class="card">
+            <div class="card-head"><h2 class="card-title">{{ __('Header logo and Facebook') }}</h2></div>
+            <div class="card-body form-grid cols-2">
+                <label class="field"><span class="label">{{ __('Logo in the website header') }}</span>
+                    <select wire:model="form.header_logo" class="select">
+                        <option value="ostad">{{ __('Designed “Ostad” logo') }}</option>
+                        <option value="upload">{{ __('My uploaded logo picture') }}</option>
+                    </select></label>
+                <label class="field"><span class="label">{{ __('Facebook Pixel ID') }}</span>
+                    <input type="text" wire:model="form.fb_pixel_id" class="input @error('form.fb_pixel_id') is-invalid @enderror" inputmode="numeric" placeholder="123456789012345">
+                    <p class="hint">{{ __('From Facebook Events Manager. Lets Facebook ads see visits, add-to-cart and orders. Empty = off.') }}</p>
+                    @error('form.fb_pixel_id')<p class="error">{{ __('Pixel ID has only numbers.') }}</p>@enderror</label>
+            </div>
+        </section>
+
         <div><button type="submit" class="btn btn-lg" wire:loading.attr="disabled"><x-icon name="check" class="icon-sm" /> {{ __('Save settings') }}</button></div>
     </form>
 

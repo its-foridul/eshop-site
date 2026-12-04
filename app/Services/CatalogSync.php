@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ShopApiException;
+use App\Models\Brand;
 use App\Models\Product;
 use Illuminate\Support\Collection;
 
@@ -28,7 +29,7 @@ class CatalogSync
             return $existing;
         }
 
-        return Product::query()->create([
+        $product = Product::query()->create([
             'shop_product_id' => (int) $row['id'],
             'site_category_id' => $siteCategoryId,
             'slug' => Product::uniqueSlug((string) $row['name']),
@@ -36,6 +37,10 @@ class CatalogSync
             'sort_order' => 0,
             ...$this->shopFields($row),
         ]);
+
+        Brand::syncFromProducts();
+
+        return $product;
     }
 
     /**
@@ -66,6 +71,8 @@ class CatalogSync
 
             $product->update($this->shopFields($row));
         }
+
+        Brand::syncFromProducts();
 
         return $products->count();
     }

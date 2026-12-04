@@ -17,7 +17,7 @@ use Livewire\WithFileUploads;
 #[Layout('layouts::admin')]
 class CategoryIndex extends Component
 {
-    use WithFileUploads;
+    use RequiresArea, WithFileUploads;
 
     public bool $editing = false;
 
@@ -195,6 +195,11 @@ class CategoryIndex extends Component
     {
         $this->reset('categoryId', 'name', 'name_bn', 'parent_id', 'sort_order', 'is_visible', 'image', 'currentImage');
         $this->resetValidation();
+    }
+
+    protected function area(): string
+    {
+        return 'categories';
     }
 
     public function render(): View

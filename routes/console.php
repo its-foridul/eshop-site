@@ -2,6 +2,7 @@
 
 use App\Exceptions\ShopApiException;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\CatalogSync;
 use App\Services\OrderService;
 use Illuminate\Support\Facades\Artisan;
@@ -41,7 +42,7 @@ Artisan::command('shop:admin {email} {--name=Admin}', function (string $email) {
         return 1;
     }
 
-    \App\Models\User::query()->updateOrCreate(['email' => $email], ['name' => $this->option('name'), 'password' => $password]);
+    User::query()->updateOrCreate(['email' => $email], ['name' => $this->option('name'), 'password' => $password, 'role' => 'owner', 'is_active' => true]);
     $this->info("Admin {$email} is ready.");
 
     return 0;

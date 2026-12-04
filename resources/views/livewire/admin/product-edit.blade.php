@@ -82,6 +82,14 @@
                         <span class="label">{{ __('Details (Bangla)') }}</span>
                         <textarea wire:model="description_bn" class="textarea" rows="6"></textarea>
                     </label>
+                    <label class="field span-2">
+                        <span class="label">📱 {{ __('Phone models it fits (for the website)') }}</span>
+                        <input type="text" wire:model="extra_models" class="input" placeholder="Redmi Note 13, Redmi Note 13 Pro, POCO X6">
+                        <p class="hint">
+                            {{ __('Separate with commas. Customers find this product by typing their phone model.') }}
+                            @if ($p->compatible_models)<br>{{ __('From the shop software:') }} <b>{{ $p->compatible_models }}</b>@endif
+                        </p>
+                    </label>
                 </div>
                 <div class="card-head" style="border-top:1px solid var(--line)"><h2 class="card-title">{{ __('Price') }}</h2></div>
                 <div class="card-body form-grid cols-2">

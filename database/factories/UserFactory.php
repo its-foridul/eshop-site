@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\StaffRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -30,7 +31,24 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => StaffRole::Owner,
+            'is_active' => true,
         ];
+    }
+
+    /**
+     * A staff member with only the given areas ticked.
+     *
+     * @param  list<string>  $areas
+     */
+    public function staff(array $areas = []): static
+    {
+        return $this->state(['role' => StaffRole::Staff, 'permissions' => $areas]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(['is_active' => false]);
     }
 
     /**

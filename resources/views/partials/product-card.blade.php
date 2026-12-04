@@ -14,6 +14,9 @@
         @unless ($product->inStock())
             <span class="badge badge-red p-out-badge">{{ __('Out of stock') }}</span>
         @endunless
+        <button type="button" class="p-quick" x-on:click.prevent.stop="$dispatch('quick-view', { id: {{ $product->id }} })" aria-label="{{ __('Quick view') }}" title="{{ __('Quick view') }}">
+            <x-icon name="eye" class="icon-sm" /> <span>{{ __('Quick view') }}</span>
+        </button>
     </a>
     <div class="p-info">
         <a href="{{ route('product', $product) }}" class="p-name">{{ $product->displayName() }}</a>

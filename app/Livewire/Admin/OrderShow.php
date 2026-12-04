@@ -12,6 +12,8 @@ use Livewire\Component;
 #[Layout('layouts::admin')]
 class OrderShow extends Component
 {
+    use RequiresArea;
+
     public Order $order;
 
     public string $adminNote = '';
@@ -71,9 +73,14 @@ class OrderShow extends Component
         $this->dispatch('note-saved');
     }
 
+    protected function area(): string
+    {
+        return 'orders';
+    }
+
     public function render(): View
     {
-        $this->order->load('items.product.mainImage');
+        $this->order->load(['items.product.mainImage', 'logs.user']);
 
         return view('livewire.admin.order-show')->title(__('Order :no', ['no' => $this->order->order_no]));
     }

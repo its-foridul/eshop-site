@@ -152,6 +152,8 @@ class Checkout extends Component
             'total' => round($subtotal + $deliveryCharge, 2),
             'deliveryOptions' => $this->deliveryOptions(),
             'paymentOptions' => $this->paymentOptions(),
-        ])->title(__('Checkout'));
+        ])->title(__('Checkout'))->layoutData([
+            'pixelEvent' => ['InitiateCheckout', ['value' => $subtotal, 'currency' => 'BDT', 'num_items' => $lines->sum('quantity')]],
+        ]);
     }
 }

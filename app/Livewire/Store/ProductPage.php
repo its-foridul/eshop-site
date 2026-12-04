@@ -4,7 +4,9 @@ namespace App\Livewire\Store;
 
 use App\Models\Product;
 use App\Services\CatalogSync;
+use App\Services\RecentlyViewed;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -29,6 +31,7 @@ class ProductPage extends Component
         }
 
         $this->product = $product;
+        app(RecentlyViewed::class)->add($product);
     }
 
     public function updatedQuantity(): void
@@ -72,9 +75,27 @@ class ProductPage extends Component
             $images = collect([$this->product->shop_image_url]);
         }
 
+        $url = route('product', $this->product);
+        $whatsapp = (string) settings()->get('whatsapp');
+
         return view('livewire.store.product-page', [
             'images' => $images->values(),
             'related' => $related,
-        ])->title($this->product->displayName());
+            'recent' => app(RecentlyViewed::class)->products(10, $this->product->id),
+            'whatsappLink' => $whatsapp === '' ? null : 'https://wa.me/'.preg_replace('/\D+/', '', str_starts_with($whatsapp, '0') ? '88'.$whatsapp : $whatsapp)
+                .'?text='.rawurlencode(__('I want to order: :name (:price)', ['name' => $this->product->displayName(), 'price' => money($this->product->price())])."\n".$url),
+        ])->title($this->product->displayName())->layoutData([
+            'description' => Str::limit(trim((string) $this->product->displayDescription()) ?: settings()->localized('tagline'), 180),
+            'shareImage' => $images->first(),
+            'shareType' => 'product',
+            'sharePrice' => $this->product->price(),
+            'pixelEvent' => ['ViewContent', [
+                'content_ids' => [(string) $this->product->shop_product_id],
+                'content_name' => $this->product->displayName(),
+                'content_type' => 'product',
+                'value' => $this->product->price(),
+                'currency' => 'BDT',
+            ]],
+        ]);
     }
 }

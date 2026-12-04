@@ -8,6 +8,7 @@ use App\Enums\PaymentMethod;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 #[Fillable(['order_no', 'status', 'customer_name', 'phone', 'address', 'delivery_method', 'delivery_area', 'payment_method', 'transaction_ref', 'payer_number', 'payment_verified_at', 'subtotal', 'delivery_charge', 'total', 'customer_note', 'admin_note', 'cancel_reason', 'confirmed_at', 'packed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'shop_invoice_no', 'shop_synced_at', 'shop_sync_error'])]
 class Order extends Model
@@ -39,6 +40,14 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    /**
+     * @return HasMany<OrderLog, $this>
+     */
+    public function logs(): HasMany
+    {
+        return $this->hasMany(OrderLog::class)->latest('id');
+    }
+
     public function isPickup(): bool
     {
         return $this->delivery_method === DeliveryMethod::Pickup;
@@ -55,7 +64,7 @@ class Order extends Model
     /**
      * When the order reached a status (for the tracking timeline).
      */
-    public function reachedAt(OrderStatus $status): ?\Illuminate\Support\Carbon
+    public function reachedAt(OrderStatus $status): ?Carbon
     {
         return match ($status) {
             OrderStatus::Pending => $this->created_at,

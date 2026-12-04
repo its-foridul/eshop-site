@@ -142,6 +142,8 @@ class OrderService
             'cancel_reason' => $to === OrderStatus::Cancelled ? ($reason ?: null) : null,
         ], fn ($value) => $value !== null));
 
+        $this->log($order, $to->value, $to === OrderStatus::Cancelled ? $reason : null);
+
         if ($to === OrderStatus::Delivered) {
             $this->sendToShop($order);
         }
@@ -152,6 +154,19 @@ class OrderService
     public function verifyPayment(Order $order): void
     {
         $order->update(['payment_verified_at' => now()]);
+        $this->log($order, 'payment_verified', $order->transaction_ref);
+    }
+
+    /**
+     * Note who did what to the order (shown on the order page).
+     */
+    private function log(Order $order, string $action, ?string $note = null): void
+    {
+        $order->logs()->create([
+            'user_id' => auth()->id(),
+            'action' => $action,
+            'note' => $note ? mb_substr($note, 0, 255) : null,
+        ]);
     }
 
     /**
@@ -176,6 +191,8 @@ class OrderService
             'shop_synced_at' => now(),
             'shop_sync_error' => null,
         ]);
+
+        $this->log($order, 'sent_to_shop', $order->shop_invoice_no);
 
         return true;
     }

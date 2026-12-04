@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Store;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Contracts\View\View;
@@ -38,6 +39,13 @@ class Catalog extends Component
     #[Url(as: 'show', except: 24)]
     public int $perPage = 24;
 
+    /** Phone model, e.g. "Redmi Note 13": only products that fit it. */
+    #[Url(except: '')]
+    public string $model = '';
+
+    #[Url(except: '')]
+    public string $brand = '';
+
     public function mount(?Category $category = null): void
     {
         abort_if($category && ! $category->is_visible, 404);
@@ -47,33 +55,37 @@ class Catalog extends Component
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'sort', 'inStock', 'minPrice', 'maxPrice', 'perPage'], true)) {
+        if (in_array($property, ['search', 'sort', 'inStock', 'minPrice', 'maxPrice', 'perPage', 'model', 'brand'], true)) {
             $this->resetPage();
         }
     }
 
     public function clearFilters(): void
     {
-        $this->reset('inStock', 'minPrice', 'maxPrice');
+        $this->reset('inStock', 'minPrice', 'maxPrice', 'model', 'brand');
         $this->resetPage();
     }
 
     public function render(): View
     {
         $search = trim($this->search);
+        $model = trim($this->model);
+        $brand = $this->brand !== '' ? Brand::query()->where('slug', $this->brand)->first() : null;
         $price = 'COALESCE(online_price, shop_price)';
 
         $products = Product::query()
             ->onSite()
             ->with('mainImage')
             ->when($this->category, fn ($query) => $query->inCategory($this->category))
+            ->when($model !== '', fn ($query) => $query->fitsModel($model))
+            ->when($brand, fn ($query) => $query->where('brand', $brand->name))
             ->when($this->inStock, fn ($query) => $query->where('stock', '>=', 1))
             // Whole taka, bound as integers so every database compares them as numbers.
             ->when(is_numeric($this->minPrice), fn ($query) => $query->whereRaw("{$price} >= ?", [(int) floor((float) $this->minPrice)]))
             ->when(is_numeric($this->maxPrice), fn ($query) => $query->whereRaw("{$price} <= ?", [(int) ceil((float) $this->maxPrice)]))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
-                    foreach (['name', 'name_bn', 'shop_name', 'compatible_models', 'brand', 'sku'] as $column) {
+                    foreach (['name', 'name_bn', 'shop_name', 'compatible_models', 'extra_models', 'brand', 'sku'] as $column) {
                         $query->orWhere($column, 'like', "%{$search}%");
                     }
 
@@ -89,8 +101,10 @@ class Catalog extends Component
             ->paginate(in_array($this->perPage, [24, 48, 96], true) ? $this->perPage : 24);
 
         $heading = match (true) {
+            $model !== '' => __('For :model', ['model' => $model]),
             $search !== '' => __('Results for “:q”', ['q' => $search]),
             $this->category !== null => $this->category->label(),
+            $brand !== null => $brand->name,
             default => __('All products'),
         };
 
@@ -101,6 +115,8 @@ class Catalog extends Component
             'heading' => $heading,
             'tree' => Category::tree(),
             'subCategories' => $this->category?->children->where('is_visible', true) ?? collect(),
+            'knownModels' => Product::knownModels(),
+            'brands' => Brand::forHome(50),
         ])->title($heading);
     }
 }

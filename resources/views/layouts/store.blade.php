@@ -10,36 +10,68 @@
     $currentCategory = request()->route('category');
     $currentCategory = $currentCategory instanceof \App\Models\Category ? $currentCategory : null;
     $activeTopId = $currentCategory ? ($currentCategory->parent_id ?? $currentCategory->id) : null;
+    $pageTitle = (isset($title) && $title ? $title.' · ' : '').$siteName;
+    $pageDescription = $description ?? settings()->localized('tagline');
+    $shareImage = $shareImage ?? (settings()->get('banner') ? asset('storage/'.settings()->get('banner')) : ($logo ? asset('storage/'.$logo) : null));
+    $pixelId = preg_replace('/\D+/', '', (string) settings()->get('fb_pixel_id'));
+    $useOstadLogo = settings()->get('header_logo') !== 'upload' || ! $logo;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ isset($title) && $title ? $title.' · ' : '' }}{{ $siteName }}</title>
-    <meta name="description" content="{{ $description ?? settings()->localized('tagline') }}">
+    <title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $pageDescription }}">
     <meta name="theme-color" content="{{ $headerColor }}">
+    <link rel="canonical" href="{{ url()->current() }}">
+    {{-- How the page looks when shared on Facebook / WhatsApp / Messenger --}}
+    <meta property="og:site_name" content="{{ $siteName }}">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:type" content="{{ $shareType ?? 'website' }}">
+    <meta property="og:locale" content="{{ app()->getLocale() === 'bn' ? 'bn_BD' : 'en_US' }}">
+    @if ($shareImage)
+        <meta property="og:image" content="{{ $shareImage }}">
+        <meta name="twitter:card" content="summary_large_image">
+    @endif
+    @isset($sharePrice)
+        <meta property="product:price:amount" content="{{ number_format((float) $sharePrice, 2, '.', '') }}">
+        <meta property="product:price:currency" content="BDT">
+    @endisset
+    @if ($pixelId)
+        {{-- Facebook Pixel (ID from Admin → Settings) --}}
+        <script>
+            !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+            fbq('init', @js($pixelId));
+            fbq('track', 'PageView');
+            @isset($pixelEvent)
+                fbq('track', @js($pixelEvent[0]), @js($pixelEvent[1]));
+            @endisset
+            window.addEventListener('pixel', (e) => window.fbq && fbq('track', e.detail.name, e.detail.data || {}));
+        </script>
+    @endif
     @if ($logo)<link rel="icon" href="{{ asset('storage/'.$logo) }}">@endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
     <script src="{{ asset('js/gallery.js') }}?v={{ filemtime(public_path('js/gallery.js')) }}"></script>
     <style>:root { --header-bg: {{ $headerColor }}; --accent: {{ $accentColor }}; --accent-dark: {{ $accentColor }}; }</style>
 </head>
-<body class="store" x-data="{ drawer: false, search: false }" x-on:keydown.escape.window="drawer = false">
+<body class="store" x-data="{ drawer: false, search: false, scrolled: false }" x-on:keydown.escape.window="drawer = false" x-on:scroll.window.throttle.100ms="scrolled = window.scrollY > 80">
     <div wire:loading.delay.long class="loading-bar"></div>
 
-    <header class="s-header">
+    <header class="s-header" :class="{ 'is-small': scrolled }">
         <div class="container">
             <button type="button" class="s-icon-btn" x-on:click="drawer = true" aria-label="{{ __('All categories') }}"><x-icon name="menu" /></button>
 
-            <a href="{{ route('home') }}" class="s-logo">
-                @if ($logo)
-                    <img src="{{ asset('storage/'.$logo) }}" alt="{{ $siteName }}">
+            <a href="{{ route('home') }}" class="s-logo" aria-label="{{ $siteName }}">
+                @if ($useOstadLogo)
+                    <x-ostad-logo size="sm" class="ostad-on-dark" />
                 @else
-                    <span class="brand-mark">{{ mb_strtoupper(mb_substr($siteName, 0, 1)) }}</span>
-                    <span>{{ $siteName }}</span>
+                    <img src="{{ asset('storage/'.$logo) }}" alt="{{ $siteName }}">
                 @endif
             </a>
 
@@ -156,6 +188,8 @@
         </div>
         <div class="footer-bottom">© {{ bn_digits(now()->year) }} {{ $siteName }}</div>
     </footer>
+
+    <livewire:store.quick-view />
 
     {{-- Mobile bottom bar --}}
     <nav class="bottom-nav" aria-label="{{ __('Menu') }}">

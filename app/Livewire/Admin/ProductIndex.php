@@ -19,7 +19,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::admin')]
 class ProductIndex extends Component
 {
-    use WithPagination;
+    use RequiresArea, WithPagination;
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -152,6 +152,11 @@ class ProductIndex extends Component
         } catch (ShopApiException $e) {
             $this->syncMessage = $e->getMessage();
         }
+    }
+
+    protected function area(): string
+    {
+        return 'products';
     }
 
     public function render(): View
