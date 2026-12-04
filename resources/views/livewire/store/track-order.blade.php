@@ -57,6 +57,13 @@
                     @if ($order->awaitingPaymentCheck())
                         <div class="alert alert-warn">{{ __('Your :method payment is being checked.', ['method' => $order->payment_method->label()]) }}</div>
                     @endif
+                    @if ($order->courier_tracking_code && $order->status === \App\Enums\OrderStatus::Shipped)
+                        <div class="alert alert-info">
+                            <x-icon name="truck" class="icon-sm" />
+                            <span>{{ __('Your parcel is with Steadfast Courier. Tracking code:') }} <b style="letter-spacing:.5px">{{ $order->courier_tracking_code }}</b>
+                                · <a href="{{ \App\Services\SteadfastCourier::TRACKING_PAGE }}" target="_blank" rel="noopener" class="bold">{{ __('Follow the parcel') }} ↗</a></span>
+                        </div>
+                    @endif
                 @endif
             </div>
             <div class="card-body" style="border-top:1px solid var(--line)">

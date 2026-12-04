@@ -3,10 +3,12 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\OrderStatus;
+use App\Exceptions\CourierException;
 use App\Models\BlockedPhone;
 use App\Models\Order;
 use App\Services\FraudCheck;
 use App\Services\OrderService;
+use App\Services\SteadfastCourier;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -69,6 +71,32 @@ class OrderShow extends Component
     }
 
     /**
+     * Book the parcel with Steadfast; the order becomes "Given to courier".
+     */
+    public function sendToCourier(SteadfastCourier $courier): void
+    {
+        try {
+            $this->order = $courier->book($this->order);
+        } catch (CourierException $e) {
+            $this->addError('courier', $e->getMessage());
+
+            return;
+        }
+
+        session()->flash('ok', __('Sent to Steadfast. Tracking code: :code', ['code' => $this->order->courier_tracking_code ?: $this->order->courier_consignment_id]));
+        $this->redirectRoute('admin.orders.show', $this->order);
+    }
+
+    public function checkCourier(SteadfastCourier $courier): void
+    {
+        try {
+            $this->order = $courier->refresh($this->order);
+        } catch (CourierException $e) {
+            $this->addError('courier', $e->getMessage());
+        }
+    }
+
+    /**
      * Block or unblock this mobile number from ordering again.
      */
     public function toggleBlock(): void
@@ -106,6 +134,7 @@ class OrderShow extends Component
 
         return view('livewire.admin.order-show', [
             'risk' => app(FraudCheck::class)->forPhone($this->order->phone, $this->order->id),
+            'courier' => app(SteadfastCourier::class),
         ])->title(__('Order :no', ['no' => $this->order->order_no]));
     }
 }

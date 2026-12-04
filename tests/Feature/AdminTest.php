@@ -302,4 +302,38 @@ class AdminTest extends TestCase
             ->call('save')
             ->assertHasErrors('form.cod_enabled');
     }
+
+    public function test_owner_chooses_the_logo_for_each_place_and_the_app_icon(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->admin);
+
+        $this->get(route('admin.dashboard'))->assertSee('brand-mark', false);
+        $this->get(route('pwa.manifest'))->assertJsonPath('icons.0.src', asset('icons/icon-192.png'));
+
+        Livewire::test(SiteSettings::class)
+            ->set('logo', UploadedFile::fake()->image('logo.png', 300, 120))
+            ->set('form.login_logo', 'upload')
+            ->set('form.admin_menu_logo', 'upload')
+            ->set('appIcon', UploadedFile::fake()->image('icon.png', 800, 600))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $settings = app(Settings::class);
+        $logo = $settings->get('logo');
+        [$iconWidth, $iconHeight] = getimagesizefromstring(Storage::disk('public')->get($settings->get('app_icon')));
+        $this->assertSame([512, 512], [$iconWidth, $iconHeight], 'The app icon is cut square.');
+
+        $this->get(route('admin.dashboard'))->assertSee('storage/'.$logo, false)->assertDontSee('brand-mark', false);
+        $this->get(route('pwa.manifest'))->assertJsonPath('icons.0.src', asset('storage/'.$settings->get('app_icon_small')));
+
+        Livewire::test(SiteSettings::class)->call('removeImage', 'app_icon');
+        $this->assertNull(app(Settings::class)->get('app_icon'));
+
+        auth()->logout();
+        $this->get(route('admin.login'))->assertSee('storage/'.$logo, false);
+
+        app(Settings::class)->save(['login_logo' => 'ostad']);
+        $this->get(route('admin.login'))->assertDontSee('storage/'.$logo, false)->assertSee('ostad-logo', false);
+    }
 }

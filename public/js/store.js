@@ -46,3 +46,39 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 });
+
+/*
+ * App (PWA): register the service worker, and show "Install our app" buttons
+ * when the phone's browser offers to install the shop on the home screen.
+ */
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
+
+let installPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    document.querySelectorAll('[data-install-app]').forEach((button) => { button.hidden = false; });
+});
+
+window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    document.querySelectorAll('[data-install-app]').forEach((button) => { button.hidden = true; });
+});
+
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-install-app]');
+
+    if (!button || !installPrompt) {
+        return;
+    }
+
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    document.querySelectorAll('[data-install-app]').forEach((item) => { item.hidden = true; });
+});

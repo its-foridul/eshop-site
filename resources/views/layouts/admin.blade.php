@@ -1,5 +1,7 @@
 @php
     $siteName = settings()->localized('site_name');
+    $menuLogo = settings()->get('admin_menu_logo');
+    $uploadedLogo = settings()->get('logo');
     $me = auth()->user();
     $newOrders = $me->canUse('orders') ? \App\Models\Order::query()->where('status', \App\Enums\OrderStatus::Pending)->count() : null;
     // [route, icon, label, badge, area the user needs (null = everyone)]
@@ -11,6 +13,7 @@
         ['admin.categories', 'list', __('Categories'), null, 'categories'],
         ['admin.design', 'image', __('Arrange website'), null, 'design'],
         ['admin.offers', 'star', __('Offers & reviews'), $me->canUse('marketing') ? \App\Models\Review::query()->where('is_approved', false)->count() : null, 'marketing'],
+        ['admin.reports', 'cash', __('Sales report'), null, 'sales'],
         ['admin.settings', 'settings', __('Settings'), null, 'settings'],
         ['admin.staff', 'shield', __('Staff & access'), null, 'staff'],
     ], fn ($item) => $item[4] === null || $me->canUse($item[4]));
@@ -24,7 +27,7 @@
     <title>{{ isset($title) && $title ? $title.' · ' : '' }}{{ __('Admin') }} · {{ $siteName }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
 </head>
 <body>
@@ -33,8 +36,14 @@
         <div class="overlay" x-show="menu" x-cloak x-on:click="menu = false"></div>
         <aside class="sidebar" :class="{ 'is-open': menu }">
             <a href="{{ route('admin.dashboard') }}" class="brand">
-                <span class="brand-mark" style="width:34px;height:34px;font-size:14px">{{ mb_strtoupper(mb_substr($siteName, 0, 1)) }}</span>
-                <span>{{ $siteName }}</span>
+                @if ($menuLogo === 'ostad')
+                    <x-ostad-logo size="sm" class="ostad-on-dark" />
+                @elseif ($menuLogo === 'upload' && $uploadedLogo)
+                    <img src="{{ asset('storage/'.$uploadedLogo) }}" alt="{{ $siteName }}" class="brand-logo">
+                @else
+                    <span class="brand-mark" style="width:34px;height:34px;font-size:14px">{{ mb_strtoupper(mb_substr($siteName, 0, 1)) }}</span>
+                    <span>{{ $siteName }}</span>
+                @endif
             </a>
             <nav class="side-nav">
                 @foreach ($nav as [$route, $icon, $label, $count, $area])
@@ -71,6 +80,9 @@
             <div class="admin-content">
                 @if (session('ok'))
                     <div class="alert alert-ok mb-4"><x-icon name="check" class="icon-sm" /> {{ session('ok') }}</div>
+                @endif
+                @if (session('error'))
+                    <div class="alert alert-err mb-4"><x-icon name="alert" class="icon-sm" /> {{ session('error') }}</div>
                 @endif
                 {{ $slot }}
             </div>

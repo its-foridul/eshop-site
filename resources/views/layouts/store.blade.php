@@ -55,6 +55,11 @@
         </script>
     @endif
     @if ($logo)<link rel="icon" href="{{ asset('storage/'.$logo) }}">@endif
+    {{-- Install as an app on phones --}}
+    <link rel="manifest" href="{{ route('pwa.manifest') }}">
+    <link rel="apple-touch-icon" href="{{ settings()->get('app_icon_small') ? asset('storage/'.settings()->get('app_icon_small')) : asset('icons/apple-touch-icon.png') }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{ $siteName }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@800&display=swap" rel="stylesheet">
@@ -149,6 +154,7 @@
             <a href="{{ route('shop') }}" class="btn btn-light btn-block">{{ __('All products') }}</a>
             <a href="{{ route('track') }}" class="btn btn-light btn-block"><x-icon name="truck" class="icon-sm" /> {{ __('Track order') }}</a>
             @if ($accountOpen)<a href="{{ route('account') }}" class="btn btn-light btn-block"><x-icon name="shield" class="icon-sm" /> {{ __('My account') }}</a>@endif
+            <button type="button" class="btn btn-accent btn-block install-app" data-install-app hidden><x-icon name="phone" class="icon-sm" /> {{ __('Install our app') }}</button>
             <form method="post" action="{{ route('locale') }}" class="lang-switch" style="align-self:flex-start">
                 @csrf
                 <button name="locale" value="bn" class="{{ app()->getLocale() === 'bn' ? 'is-on' : '' }}">বাংলা</button>
@@ -197,7 +203,10 @@
                 </div>
             </div>
         </div>
-        <div class="footer-bottom">© {{ bn_digits(now()->year) }} {{ $siteName }}</div>
+        <div class="footer-bottom">
+            <button type="button" class="btn btn-accent btn-sm install-app mb-2" data-install-app hidden><x-icon name="phone" class="icon-sm" /> {{ __('Install our app') }}</button>
+            <div>© {{ bn_digits(now()->year) }} {{ $siteName }}</div>
+        </div>
     </footer>
 
     <livewire:store.quick-view />

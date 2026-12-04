@@ -33,6 +33,33 @@ class ImageService
         }
     }
 
+    /**
+     * A square PNG icon (the middle of the picture, cut square), keeping transparency.
+     * Used for the phone app icon.
+     */
+    public function squareIcon(UploadedFile $file, int $size, string $folder = 'site'): string
+    {
+        $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+
+        if (! $image) {
+            return $file->store($folder, 'public');
+        }
+
+        $side = min(imagesx($image), imagesy($image));
+        $canvas = imagecreatetruecolor($size, $size);
+        imagealphablending($canvas, false);
+        imagesavealpha($canvas, true);
+        imagefill($canvas, 0, 0, imagecolorallocatealpha($canvas, 255, 255, 255, 127));
+        imagecopyresampled($canvas, $image, 0, 0, (int) ((imagesx($image) - $side) / 2), (int) ((imagesy($image) - $side) / 2), $size, $size, $side, $side);
+
+        ob_start();
+        imagepng($canvas, null, 9);
+        $path = $folder.'/icon-'.$size.'-'.Str::random(20).'.png';
+        Storage::disk('public')->put($path, (string) ob_get_clean());
+
+        return $path;
+    }
+
     private function resize(string $source, int $maxSize): ?string
     {
         if (! function_exists('imagecreatefromstring')) {
@@ -58,6 +85,7 @@ class ImageService
 
         ob_start();
         imagejpeg($canvas, null, 85);
+
         return (string) ob_get_clean();
     }
 }

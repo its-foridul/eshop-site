@@ -638,14 +638,6 @@ body.store { background: #f2f4f8; overflow-x: hidden; }
 .login-card .check input { accent-color: #f26b1d; }
 
 /* Phone model finder (home) */
-.model-finder { margin-top: 16px; background: #fff; border-radius: 10px; box-shadow: var(--shadow); padding: 14px; display: grid; gap: 12px; align-items: center; border-left: 4px solid var(--accent); }
-@media (min-width: 900px) { .model-finder { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); padding: 16px 20px; } }
-.model-finder-text { display: flex; gap: 12px; align-items: center; }
-.model-finder-text b { display: block; font-size: 16px; }
-.model-finder-icon { width: 46px; height: 46px; border-radius: 12px; background: #fff4ec; color: var(--accent); display: grid; place-items: center; flex: none; }
-.model-finder-input { display: flex; }
-.model-finder-input input { flex: 1; min-width: 0; height: 46px; border: 2px solid var(--accent); border-right: 0; border-radius: 10px 0 0 10px; padding: 0 14px; font-size: 15px; outline: none; }
-.model-finder-input button { border: 0; background: var(--accent); color: #fff; font-weight: 600; padding: 0 18px; border-radius: 0 10px 10px 0; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 
 /* Brand row */
 .brand-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -762,3 +754,75 @@ body.store { background: #f2f4f8; overflow-x: hidden; }
 .risk-new { background: #f8fafc; }
 .risk-warn { background: #fffbeb; border-color: #fde68a; }
 .risk-blocked { background: #fef2f2; border-color: #fecaca; }
+
+/* ---------- Print pages: invoice and parcel labels ---------- */
+.print-page { background: #f3f4f6; }
+.print-bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+.invoice { max-width: 820px; margin: 20px auto; background: #fff; padding: 36px 40px; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.06); color: #111827; }
+.invoice-head { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 3px solid var(--accent, #f26b1d); }
+.invoice-logo { max-height: 56px; max-width: 220px; }
+.invoice-title { margin: 0 0 6px; font-size: 30px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent, #f26b1d); }
+.invoice-parties { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
+.invoice-parties p { margin: 0 0 4px; }
+.upper { text-transform: uppercase; letter-spacing: .06em; }
+.invoice-table { width: 100%; border-collapse: collapse; }
+.invoice-table th { background: #111827; color: #fff; font-weight: 600; text-align: left; padding: 9px 10px; font-size: 13px; }
+.invoice-table td { padding: 9px 10px; border-bottom: 1px solid #e5e7eb; }
+.invoice-table .right, .invoice .right { text-align: right; }
+.invoice-sum { margin: 16px 0 0 auto; width: min(320px, 100%); }
+.invoice-foot { margin-top: 36px; padding-top: 14px; border-top: 1px dashed #d1d5db; text-align: center; color: #6b7280; }
+.labels { display: flex; flex-wrap: wrap; gap: 8mm; padding: 8mm; justify-content: center; }
+.parcel-label { width: 100mm; height: 75mm; box-sizing: border-box; padding: 4mm 5mm; background: #fff; border: 1.5px dashed #111; display: flex; flex-direction: column; gap: 2mm; page-break-inside: avoid; break-inside: avoid; color: #000; font-size: 12px; }
+.label-top { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1.5px solid #000; padding-bottom: 2mm; }
+.label-no { font-size: 15px; }
+.label-to { flex: 1; display: flex; flex-direction: column; gap: 1mm; overflow: hidden; }
+.label-name { font-size: 17px; }
+.label-phone { font-size: 20px; letter-spacing: .5px; }
+.label-address { font-size: 13px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.label-bottom { display: flex; justify-content: space-between; align-items: flex-end; border-top: 1.5px solid #000; padding-top: 2mm; }
+.label-cod { display: block; font-size: 22px; }
+@media (max-width: 640px) {
+    .invoice { padding: 20px 16px; margin: 0; border-radius: 0; }
+    .invoice-head { flex-direction: column; }
+    .invoice-head .right { text-align: left; }
+    .invoice-parties { grid-template-columns: 1fr; }
+}
+@media print {
+    @page { margin: 10mm; }
+    .print-page { background: #fff; }
+    .print-bar { display: none; }
+    .invoice { box-shadow: none; margin: 0; padding: 0; max-width: none; }
+    .labels { padding: 0; gap: 5mm; justify-content: flex-start; }
+    .invoice-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ostad-name { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ---------- Sales report chart (one series: bars in the accent colour) ---------- */
+.bar-chart { display: grid; grid-template-columns: auto 1fr; gap: 8px; height: 240px; }
+.bar-grid { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--muted); text-align: right; padding-bottom: 22px; }
+.bar-plot { position: relative; display: flex; align-items: stretch; gap: 2px; padding-bottom: 22px;
+    background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0 / 100% calc((100% - 22px) / 2) no-repeat,
+                linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 calc((100% - 22px) / 2) / 100% 1px no-repeat;
+    border-bottom: 0; }
+.bar-plot::after { content: ""; position: absolute; left: 0; right: 0; bottom: 22px; border-top: 1px solid #9ca3af; }
+.bar-col { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; outline: none; }
+.bar-col:hover, .bar-col:focus { background: rgba(0, 0, 0, .035); }
+.bar { width: 100%; max-width: 36px; margin: 0 auto; background: var(--accent); border-radius: 4px 4px 0 0; }
+.bar-label { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.bar-tip { display: none; position: absolute; bottom: calc(100% - 30px); left: 50%; transform: translateX(-50%); z-index: 3; background: #111827; color: #fff; padding: 6px 9px; border-radius: 6px; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.bar-col:hover .bar-tip, .bar-col:focus .bar-tip { display: block; }
+.bar-col:first-child .bar-tip { left: 0; transform: none; }
+.bar-col:last-child .bar-tip { left: auto; right: 0; transform: none; }
+.share-track { height: 8px; border-radius: 4px; background: #f3f4f6; margin-top: 5px; overflow: hidden; }
+.share-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+
+/* ---------- App (PWA): offline page and install button ---------- */
+.offline-page { min-height: 100vh; display: grid; place-items: center; background: #f3f4f6; padding: 24px; }
+.offline-box { max-width: 360px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.offline-box img { border-radius: 22px; box-shadow: 0 10px 24px rgba(242, 107, 29, .3); }
+.offline-box h1 { margin: 6px 0 0; font-size: 24px; }
+.install-app[hidden] { display: none !important; }
+.app-icon-preview { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.sidebar .brand .ostad-logo { gap: 9px; }
+.sidebar .brand img.brand-logo { height: 38px; max-width: 170px; background: #fff; border-radius: 8px; padding: 3px 6px; }
+.login-logo-img { display: block; max-height: 84px; max-width: 240px; margin: 4px auto 14px; object-fit: contain; }

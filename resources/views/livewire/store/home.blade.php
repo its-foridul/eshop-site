@@ -44,26 +44,6 @@
         <div class="notice" role="marquee"><span>{{ $notice }}</span></div>
     @endif
 
-    {{-- Find accessories by phone model --}}
-    <form action="{{ route('shop') }}" method="get" class="model-finder">
-        <div class="model-finder-text">
-            <span class="model-finder-icon"><x-icon name="phone" /></span>
-            <span>
-                <b>{{ __('Find accessories for your phone') }}</b>
-                <span class="muted small">{{ __('Type your phone model: cover, glass, charger and more that fit it') }}</span>
-            </span>
-        </div>
-        <div class="model-finder-input">
-            <input type="search" name="model" list="home-models" required placeholder="{{ __('e.g. Redmi Note 13, iPhone 15, Galaxy A15') }}" aria-label="{{ __('Your phone model') }}">
-            <button type="submit"><x-icon name="search" class="icon-sm" /> {{ __('Find') }}</button>
-        </div>
-        <datalist id="home-models">
-            @foreach ($knownModels as $known)
-                <option value="{{ $known }}">
-            @endforeach
-        </datalist>
-    </form>
-
     @foreach ($blocks as $block)
         @php
             $section = $block['section'];

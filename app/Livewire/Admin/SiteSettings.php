@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Admin;
 
+use App\Exceptions\CourierException;
 use App\Models\SmsLog;
 use App\Services\ImageService;
 use App\Services\OrderService;
 use App\Services\Settings;
 use App\Services\SmsService;
+use App\Services\SteadfastCourier;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -25,7 +27,7 @@ class SiteSettings extends Component
         'site_name', 'site_name_bn', 'tagline', 'tagline_bn', 'phone', 'whatsapp', 'email', 'address', 'address_bn', 'facebook_url',
         'bkash_number', 'nagad_number', 'mobile_payment_note', 'mobile_payment_note_bn',
         'delivery_charge_inside', 'delivery_charge_outside', 'free_delivery_over', 'pickup_address', 'pickup_address_bn',
-        'default_locale', 'low_stock_hint', 'fb_pixel_id', 'header_logo',
+        'default_locale', 'low_stock_hint', 'fb_pixel_id', 'header_logo', 'login_logo', 'admin_menu_logo',
     ];
 
     private const FLAGS = ['cod_enabled', 'delivery_enabled', 'pickup_enabled', 'show_out_of_stock'];
@@ -36,6 +38,8 @@ class SiteSettings extends Component
     public $logo = null;
 
     public $banner = null;
+
+    public $appIcon = null;
 
     public string $current_password = '';
 
@@ -50,6 +54,21 @@ class SiteSettings extends Component
      */
     public array $sms = [];
 
+    /**
+     * Steadfast courier keys and options.
+     *
+     * @var array{api_key: string, secret_key: string, base_url: string, note: string, auto_deliver: bool}
+     */
+    public array $courier = [
+        'api_key' => '',
+        'secret_key' => '',
+        'base_url' => '',
+        'note' => '',
+        'auto_deliver' => true,
+    ];
+
+    public ?string $courierResult = null;
+
     public string $testPhone = '';
 
     public ?string $testResult = null;
@@ -63,6 +82,14 @@ class SiteSettings extends Component
         foreach (self::FLAGS as $key) {
             $this->form[$key] = $settings->bool($key);
         }
+
+        $this->courier = [
+            'api_key' => (string) $settings->get('steadfast_api_key'),
+            'secret_key' => (string) $settings->get('steadfast_secret_key'),
+            'base_url' => (string) $settings->get('steadfast_base_url'),
+            'note' => (string) $settings->get('courier_note'),
+            'auto_deliver' => $settings->bool('courier_auto_deliver'),
+        ];
 
         $this->sms = [
             'enabled' => $settings->bool('sms_enabled'),
@@ -120,6 +147,39 @@ class SiteSettings extends Component
         $this->redirectRoute('admin.settings');
     }
 
+    public function saveCourier(Settings $settings): void
+    {
+        $this->validate([
+            'courier.api_key' => ['nullable', 'string', 'max:200'],
+            'courier.secret_key' => ['nullable', 'string', 'max:200'],
+            'courier.base_url' => ['required', 'url', 'max:200'],
+            'courier.note' => ['nullable', 'string', 'max:200'],
+        ], [], ['courier.base_url' => __('API address')]);
+
+        $settings->save([
+            'steadfast_api_key' => trim($this->courier['api_key']) ?: null,
+            'steadfast_secret_key' => trim($this->courier['secret_key']) ?: null,
+            'steadfast_base_url' => rtrim(trim($this->courier['base_url']), '/'),
+            'courier_note' => trim($this->courier['note']) ?: null,
+            'courier_auto_deliver' => (bool) $this->courier['auto_deliver'],
+        ]);
+
+        session()->flash('ok', __('Courier settings saved.'));
+        $this->redirect(route('admin.settings').'#courier');
+    }
+
+    /**
+     * Check the saved keys by asking Steadfast for the current balance.
+     */
+    public function testCourier(SteadfastCourier $courier): void
+    {
+        try {
+            $this->courierResult = '✅ '.__('Connected to Steadfast. Balance: :amount', ['amount' => money($courier->balance())]);
+        } catch (CourierException $e) {
+            $this->courierResult = '❌ '.$e->getMessage();
+        }
+    }
+
     public function sendTestSms(SmsService $smsService): void
     {
         $this->testPhone = app(OrderService::class)->normalizePhone($this->testPhone);
@@ -157,6 +217,9 @@ class SiteSettings extends Component
             'form.low_stock_hint' => 'nullable|integer|min:0|max:1000',
             'form.fb_pixel_id' => ['nullable', 'regex:/^\d{6,20}$/'],
             'form.header_logo' => 'required|in:ostad,upload',
+            'form.login_logo' => 'required|in:ostad,upload',
+            'form.admin_menu_logo' => 'required|in:name,ostad,upload',
+            'appIcon' => 'nullable|image|max:4096|dimensions:min_width=192,min_height=192',
             'logo' => 'nullable|image|max:4096',
             'banner' => 'nullable|image|max:8192',
         ]);
@@ -185,6 +248,13 @@ class SiteSettings extends Component
             $values['banner'] = $images->store($this->banner, 'site', 1800);
         }
 
+        if ($this->appIcon) {
+            $images->delete($settings->get('app_icon'));
+            $images->delete($settings->get('app_icon_small'));
+            $values['app_icon'] = $images->squareIcon($this->appIcon, 512);
+            $values['app_icon_small'] = $images->squareIcon($this->appIcon, 192);
+        }
+
         $settings->save($values);
 
         session()->flash('ok', __('Settings saved.'));
@@ -196,6 +266,12 @@ class SiteSettings extends Component
         if (in_array($key, ['logo', 'banner'], true)) {
             $images->delete($settings->get($key));
             $settings->save([$key => null]);
+        }
+
+        if ($key === 'app_icon') {
+            $images->delete($settings->get('app_icon'));
+            $images->delete($settings->get('app_icon_small'));
+            $settings->save(['app_icon' => null, 'app_icon_small' => null]);
         }
     }
 
@@ -223,6 +299,7 @@ class SiteSettings extends Component
         return view('livewire.admin.site-settings', [
             'logoPath' => $settings->get('logo'),
             'bannerPath' => $settings->get('banner'),
+            'appIconPath' => $settings->get('app_icon'),
             'smsEvents' => SmsService::EVENTS,
             'smsLog' => SmsLog::query()->latest('id')->limit(10)->get(),
         ])->title(__('Settings'));

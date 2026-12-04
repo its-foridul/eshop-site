@@ -75,8 +75,20 @@ return [
         'fraud_min_orders' => 2,
         'fraud_warn_success_below' => 60,
 
+        // Courier (Steadfast). courier_auto_deliver: mark the order delivered when Steadfast says delivered.
+        'steadfast_base_url' => 'https://portal.packzy.com/api/v1',
+        'steadfast_api_key' => null,
+        'steadfast_secret_key' => null,
+        'courier_note' => null,
+        'courier_auto_deliver' => true,
+
         // Look (Admin → Arrange website)
         'header_logo' => 'ostad',
+        // Admin login page: ostad | upload. Admin menu: name | ostad | upload. App icon: own square picture (PNG paths), empty = Ostad icon.
+        'login_logo' => 'ostad',
+        'admin_menu_logo' => 'name',
+        'app_icon' => null,
+        'app_icon_small' => null,
         'header_color' => '#000000',
         'accent_color' => '#f26b1d',
         'notice_enabled' => false,

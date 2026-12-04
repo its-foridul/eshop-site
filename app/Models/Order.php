@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
-#[Fillable(['order_no', 'status', 'customer_name', 'phone', 'address', 'delivery_method', 'delivery_area', 'payment_method', 'transaction_ref', 'payer_number', 'payment_verified_at', 'subtotal', 'delivery_charge', 'coupon_code', 'discount', 'discount_note', 'total', 'customer_note', 'admin_note', 'cancel_reason', 'confirmed_at', 'packed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'shop_invoice_no', 'shop_synced_at', 'shop_sync_error'])]
+#[Fillable(['order_no', 'status', 'customer_name', 'phone', 'address', 'delivery_method', 'delivery_area', 'payment_method', 'transaction_ref', 'payer_number', 'payment_verified_at', 'subtotal', 'delivery_charge', 'coupon_code', 'discount', 'discount_note', 'total', 'customer_note', 'admin_note', 'cancel_reason', 'confirmed_at', 'packed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'shop_invoice_no', 'shop_synced_at', 'shop_sync_error', 'courier', 'courier_consignment_id', 'courier_tracking_code', 'courier_status', 'courier_cod_amount', 'courier_sent_at', 'courier_checked_at', 'courier_error'])]
 class Order extends Model
 {
     protected function casts(): array
@@ -30,6 +30,9 @@ class Order extends Model
             'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'shop_synced_at' => 'datetime',
+            'courier_cod_amount' => 'decimal:2',
+            'courier_sent_at' => 'datetime',
+            'courier_checked_at' => 'datetime',
         ];
     }
 
@@ -47,6 +50,19 @@ class Order extends Model
     public function logs(): HasMany
     {
         return $this->hasMany(OrderLog::class)->latest('id');
+    }
+
+    /**
+     * Money the courier should collect: the full total for cash on delivery, nothing when paid by bKash/Nagad.
+     */
+    public function amountToCollect(): float
+    {
+        return $this->payment_method->isMobile() ? 0.0 : (float) $this->total;
+    }
+
+    public function isWithCourier(): bool
+    {
+        return $this->courier_consignment_id !== null;
     }
 
     public function isPickup(): bool

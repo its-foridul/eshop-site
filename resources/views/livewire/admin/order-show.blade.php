@@ -6,7 +6,12 @@
 <div class="stack" style="--gap:16px">
     <div class="row-between wrap">
         <a href="{{ route('admin.orders') }}" class="btn btn-ghost btn-sm"><x-icon name="arrow-left" class="icon-sm" /> {{ __('All orders') }}</a>
-        <button type="button" class="btn btn-light btn-sm" onclick="window.print()"><x-icon name="print" class="icon-sm" /> {{ __('Print') }}</button>
+        <div class="row wrap">
+            <a href="{{ route('admin.orders.invoice', $o) }}" target="_blank" class="btn btn-light btn-sm"><x-icon name="print" class="icon-sm" /> {{ __('Invoice') }}</a>
+            @unless ($o->isPickup())
+                <a href="{{ route('admin.orders.labels', ['ids' => $o->id]) }}" target="_blank" class="btn btn-light btn-sm"><x-icon name="print" class="icon-sm" /> {{ __('Parcel label') }}</a>
+            @endunless
+        </div>
     </div>
 
     @error('status')<div class="alert alert-err"><x-icon name="alert" class="icon-sm" /> {{ $message }}</div>@enderror
@@ -170,6 +175,44 @@
                     @if ($o->customer_note)<div class="alert alert-info">{{ $o->customer_note }}</div>@endif
                 </div>
             </section>
+
+            @unless ($o->isPickup())
+                {{-- Courier --}}
+                <section class="card">
+                    <div class="card-head"><h2 class="card-title">{{ __('Courier') }}</h2></div>
+                    <div class="card-body stack">
+                        @error('courier')<div class="alert alert-err"><x-icon name="alert" class="icon-sm" /> {{ $message }}</div>@enderror
+                        @if ($o->isWithCourier())
+                            <dl class="spec" style="margin:0">
+                                <dt>{{ __('Courier') }}</dt><dd class="bold">Steadfast</dd>
+                                <dt>{{ __('Tracking code') }}</dt><dd class="bold" style="letter-spacing:.5px">{{ $o->courier_tracking_code ?: '—' }}</dd>
+                                <dt>{{ __('Consignment ID') }}</dt><dd>{{ $o->courier_consignment_id }}</dd>
+                                <dt>{{ __('Courier collects') }}</dt><dd>{{ money($o->courier_cod_amount) }}</dd>
+                                <dt>{{ __('Courier status') }}</dt><dd><span class="badge badge-{{ in_array($o->courier_status, ['delivered'], true) ? 'green' : (in_array($o->courier_status, ['cancelled', 'cancelled_approval_pending', 'hold', 'unknown', 'unknown_approval_pending'], true) ? 'red' : 'violet') }}">{{ __('enums.courier.'.($o->courier_status ?: 'unknown')) }}</span></dd>
+                            </dl>
+                            @if (in_array($o->courier_status, ['cancelled', 'cancelled_approval_pending', 'partial_delivered', 'partial_delivered_approval_pending'], true) && $o->status->isOpen())
+                                <div class="alert alert-warn">{{ __('The courier could not deliver all of it. Call the customer, then cancel the order or mark it delivered yourself.') }}</div>
+                            @endif
+                            <p class="muted tiny">{{ __('Checked: :time', ['time' => bn_digits(($o->courier_checked_at ?? $o->courier_sent_at)?->format('d M, h:i A') ?? '—')]) }} · {{ __('Checked by itself every 30 minutes.') }}</p>
+                            <div class="row wrap">
+                                @if ($o->status->isOpen())
+                                    <button type="button" class="btn btn-sm btn-light" wire:click="checkCourier" wire:loading.attr="disabled"><x-icon name="refresh" class="icon-sm" /> {{ __('Check status now') }}</button>
+                                @endif
+                                <a href="{{ \App\Services\SteadfastCourier::TRACKING_PAGE }}" target="_blank" rel="noopener" class="btn btn-sm btn-ghost">{{ __('Steadfast tracking page') }} ↗</a>
+                            </div>
+                        @elseif (! $courier->isConfigured())
+                            <p class="muted small">{{ __('Connect your Steadfast account to send parcels from here in one click.') }}</p>
+                            @can('settings')<a href="{{ route('admin.settings') }}#courier" class="btn btn-sm btn-light">{{ __('Set up Steadfast') }}</a>@endcan
+                        @elseif ($courier->canBook($o))
+                            <p class="small">{{ __('Courier will collect: :amount', ['amount' => money($o->amountToCollect())]) }}</p>
+                            <button type="button" class="btn btn-accent btn-block" wire:click="sendToCourier" wire:loading.attr="disabled" wire:confirm="{{ __('Send this parcel to Steadfast? Courier will collect :amount.', ['amount' => money($o->amountToCollect())]) }}"><x-icon name="truck" class="icon-sm" /> {{ __('Send to Steadfast') }}</button>
+                            @if ($o->courier_error)<p class="small" style="color:var(--danger)">{{ $o->courier_error }}</p>@endif
+                        @else
+                            <p class="muted small">{{ __('Confirm the order first, then send it to the courier.') }}</p>
+                        @endif
+                    </div>
+                </section>
+            @endunless
 
             <section class="card">
                 <div class="card-head"><h2 class="card-title">{{ __('Payment') }}</h2></div>

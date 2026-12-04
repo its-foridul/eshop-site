@@ -41,7 +41,6 @@ class Home extends Component
             'slides' => Banner::query()->showing(BannerPosition::Slider)->get(),
             'sideBanners' => Banner::query()->showing(BannerPosition::Side)->take(2)->get(),
             'notice' => settings()->bool('notice_enabled') ? settings()->localized('notice_text') : null,
-            'knownModels' => Product::knownModels(),
             'blocks' => $sections,
         ]);
     }

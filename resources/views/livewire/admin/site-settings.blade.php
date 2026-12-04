@@ -117,15 +117,52 @@
             </div>
         </section>
 
-        {{-- Website logo and Facebook --}}
+        {{-- Which logo shows where --}}
+        <section class="card" id="logos">
+            <div class="card-head"><h2 class="card-title">{{ __('Logos everywhere') }}</h2></div>
+            <div class="card-body stack">
+                <p class="hint">{{ __('Choose the logo for each place. “My uploaded logo picture” uses the logo uploaded above; without one, the Ostad logo shows.') }}</p>
+                <div class="form-grid cols-2">
+                    <label class="field"><span class="label">{{ __('Website header, customer login and invoice') }}</span>
+                        <select wire:model="form.header_logo" class="select">
+                            <option value="ostad">{{ __('Designed “Ostad” logo') }}</option>
+                            <option value="upload">{{ __('My uploaded logo picture') }}</option>
+                        </select></label>
+                    <label class="field"><span class="label">{{ __('Admin login page') }}</span>
+                        <select wire:model="form.login_logo" class="select">
+                            <option value="ostad">{{ __('Designed “Ostad” logo') }}</option>
+                            <option value="upload">{{ __('My uploaded logo picture') }}</option>
+                        </select></label>
+                    <label class="field"><span class="label">{{ __('Admin panel menu (left side)') }}</span>
+                        <select wire:model="form.admin_menu_logo" class="select">
+                            <option value="name">{{ __('First letter + shop name') }}</option>
+                            <option value="ostad">{{ __('Designed “Ostad” logo') }}</option>
+                            <option value="upload">{{ __('My uploaded logo picture') }}</option>
+                        </select></label>
+                    <div class="field">
+                        <span class="label">{{ __('Phone app icon') }}</span>
+                        <div class="row mb-2">
+                            @if ($appIcon)
+                                <img src="{{ $appIcon->temporaryUrl() }}" alt="" class="app-icon-preview">
+                            @else
+                                <img src="{{ $appIconPath ? asset('storage/'.$appIconPath) : asset('icons/icon-192.png') }}" alt="" class="app-icon-preview">
+                            @endif
+                            @if ($appIconPath && ! $appIcon)
+                                <button type="button" class="btn btn-sm btn-ghost" wire:click="removeImage('app_icon')">{{ __('Back to Ostad icon') }}</button>
+                            @endif
+                        </div>
+                        <input type="file" wire:model="appIcon" accept="image/png,image/jpeg,image/webp" class="input">
+                        <p class="hint">{{ __('Best a square picture of 512 × 512 px or bigger (at least 192 px). The middle is cut square if it is not. Phones that installed the app may take a few days to show a new icon.') }}</p>
+                        @error('appIcon')<p class="error">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- Facebook --}}
         <section class="card">
-            <div class="card-head"><h2 class="card-title">{{ __('Header logo and Facebook') }}</h2></div>
+            <div class="card-head"><h2 class="card-title">{{ __('Facebook') }}</h2></div>
             <div class="card-body form-grid cols-2">
-                <label class="field"><span class="label">{{ __('Logo in the website header') }}</span>
-                    <select wire:model="form.header_logo" class="select">
-                        <option value="ostad">{{ __('Designed “Ostad” logo') }}</option>
-                        <option value="upload">{{ __('My uploaded logo picture') }}</option>
-                    </select></label>
                 <label class="field"><span class="label">{{ __('Facebook Pixel ID') }}</span>
                     <input type="text" wire:model="form.fb_pixel_id" class="input @error('form.fb_pixel_id') is-invalid @enderror" inputmode="numeric" placeholder="123456789012345">
                     <p class="hint">{{ __('From Facebook Events Manager. Lets Facebook ads see visits, add-to-cart and orders. Empty = off.') }}</p>
@@ -134,6 +171,34 @@
         </section>
 
         <div><button type="submit" class="btn btn-lg" wire:loading.attr="disabled"><x-icon name="check" class="icon-sm" /> {{ __('Save settings') }}</button></div>
+    </form>
+
+    {{-- Courier --}}
+    <form wire:submit="saveCourier" class="card" id="courier">
+        <div class="card-head"><h2 class="card-title">🚚 {{ __('Courier (Steadfast)') }}</h2></div>
+        <div class="card-body stack">
+            <p class="hint">{{ __('Open Steadfast merchant panel → API, copy the API key and secret key here. Then you can send parcels from an order with one click, and delivered parcels are marked delivered by themselves.') }}</p>
+            <div class="form-grid cols-2">
+                <label class="field"><span class="label">{{ __('API key') }}</span>
+                    <input type="password" wire:model="courier.api_key" class="input" autocomplete="off"></label>
+                <label class="field"><span class="label">{{ __('Secret key') }}</span>
+                    <input type="password" wire:model="courier.secret_key" class="input" autocomplete="off"></label>
+            </div>
+            <label class="field"><span class="label">{{ __('Note for every parcel (optional)') }}</span>
+                <input type="text" wire:model="courier.note" class="input" placeholder="{{ __('e.g. Fragile, call before delivery') }}"></label>
+            <label class="check"><input type="checkbox" wire:model="courier.auto_deliver"> {{ __('When Steadfast says delivered, mark the order delivered (and save the sale in the shop software)') }}</label>
+            <details>
+                <summary class="small" style="cursor:pointer">{{ __('Advanced') }}</summary>
+                <label class="field mt-2"><span class="label">{{ __('API address') }}</span>
+                    <input type="text" wire:model="courier.base_url" class="input @error('courier.base_url') is-invalid @enderror">
+                    @error('courier.base_url')<p class="error">{{ $message }}</p>@enderror</label>
+            </details>
+            <div class="row wrap">
+                <button type="submit" class="btn"><x-icon name="check" class="icon-sm" /> {{ __('Save courier settings') }}</button>
+                <button type="button" class="btn btn-light" wire:click="testCourier" wire:loading.attr="disabled" wire:target="testCourier">{{ __('Test connection') }}</button>
+            </div>
+            @if ($courierResult)<div class="alert alert-info small">{{ $courierResult }}</div>@endif
+        </div>
     </form>
 
     {{-- SMS --}}

@@ -1,7 +1,11 @@
 <form wire:submit="login" class="card login-card">
     <div class="card-body stack" style="padding:28px">
         <div class="center">
-            <x-ostad-logo style="margin:4px auto 14px" />
+            @if (settings()->get('login_logo') === 'upload' && settings()->get('logo'))
+                <img src="{{ asset('storage/'.settings()->get('logo')) }}" alt="{{ settings()->localized('site_name') }}" class="login-logo-img">
+            @else
+                <x-ostad-logo style="margin:4px auto 14px" />
+            @endif
             <h1 class="sr-only">{{ settings()->localized('site_name') }}</h1>
             <p class="login-title">{{ __('Admin login') }}</p>
         </div>

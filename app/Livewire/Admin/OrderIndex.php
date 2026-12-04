@@ -3,8 +3,11 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\OrderStatus;
+use App\Exceptions\CourierException;
 use App\Models\Order;
+use App\Services\SteadfastCourier;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -24,6 +27,33 @@ class OrderIndex extends Component
     public function updated(): void
     {
         $this->resetPage();
+    }
+
+    /**
+     * Send every packed home-delivery order to Steadfast in one go.
+     */
+    public function sendPackedToCourier(SteadfastCourier $courier): void
+    {
+        $sent = 0;
+        $problems = [];
+
+        $orders = Order::query()->where('status', OrderStatus::Packed)->where('delivery_method', 'delivery')->whereNull('courier_consignment_id')->orderBy('id')->get();
+
+        foreach ($orders as $order) {
+            try {
+                $courier->book($order);
+                $sent++;
+            } catch (ValidationException $e) {
+                $problems[] = $order->order_no.': '.collect($e->errors())->flatten()->first();
+            } catch (CourierException $e) {
+                $problems[] = $e->getMessage();
+
+                break;
+            }
+        }
+
+        session()->flash($problems ? 'error' : 'ok', trim(__(':count order(s) sent to Steadfast.', ['count' => bn_digits($sent)]).' '.implode(' · ', $problems)));
+        $this->redirectRoute('admin.orders', ['status' => 'shipped']);
     }
 
     protected function area(): string
@@ -58,6 +88,11 @@ class OrderIndex extends Component
             'not_synced' => __('Not in shop'),
         ];
 
-        return view('livewire.admin.order-index', compact('orders', 'tabs'))->title(__('Orders'));
+        return view('livewire.admin.order-index', [
+            'orders' => $orders,
+            'tabs' => $tabs,
+            'packedForCourier' => Order::query()->where('status', OrderStatus::Packed)->where('delivery_method', 'delivery')->whereNull('courier_consignment_id')->count(),
+            'courierReady' => app(SteadfastCourier::class)->isConfigured(),
+        ])->title(__('Orders'));
     }
 }
