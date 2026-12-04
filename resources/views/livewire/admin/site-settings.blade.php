@@ -136,6 +136,88 @@
         <div><button type="submit" class="btn btn-lg" wire:loading.attr="disabled"><x-icon name="check" class="icon-sm" /> {{ __('Save settings') }}</button></div>
     </form>
 
+    {{-- SMS --}}
+    <form wire:submit="saveSms" class="card" id="sms">
+        <div class="card-head">
+            <h2 class="card-title">📱 {{ __('SMS') }}</h2>
+            <label class="check"><input type="checkbox" wire:model.live="sms.enabled"> {{ __('Send SMS') }}</label>
+        </div>
+        <div class="card-body stack">
+            <p class="hint">{{ __('Works with any Bangladeshi SMS company that gives an API link (BulkSMSBD, SSL Wireless, Alpha SMS, …). Put {phone}, {message}, {api_key} and {sender} where the link needs them.') }}</p>
+            <label class="field"><span class="label">{{ __('SMS API URL') }}</span>
+                <input type="text" wire:model="sms.api_url" class="input @error('sms.api_url') is-invalid @enderror" placeholder="https://bulksmsbd.net/api/smsapi?api_key={api_key}&type=text&number={phone}&senderid={sender}&message={message}">
+                @error('sms.api_url')<p class="error">{{ $message }}</p>@enderror</label>
+            <div class="form-grid cols-2">
+                <label class="field"><span class="label">{{ __('API key') }}</span>
+                    <input type="password" wire:model="sms.api_key" class="input" autocomplete="off"></label>
+                <label class="field"><span class="label">{{ __('Sender ID') }}</span>
+                    <input type="text" wire:model="sms.sender_id" class="input"></label>
+            </div>
+
+            <div>
+                <p class="label">{{ __('Send an SMS when…') }}</p>
+                <div class="form-grid cols-2">
+                    @foreach ($smsEvents as $event => $to)
+                        <label class="check"><input type="checkbox" wire:model="sms.events" value="{{ $event }}"> {{ __('enums.sms.'.$event) }} <span class="muted tiny">({{ $to === 'admin' ? __('to you') : __('to customer') }})</span></label>
+                    @endforeach
+                </div>
+            </div>
+
+            <label class="field"><span class="label">{{ __('Your mobile number(s) for new order SMS') }}</span>
+                <input type="text" wire:model="sms.admin_numbers" class="input" placeholder="01711000000, 01811000000">
+                <p class="hint">{{ __('Separate with commas.') }}</p></label>
+
+            <details>
+                <summary class="bold" style="cursor:pointer">✏️ {{ __('Change the SMS texts') }}</summary>
+                <p class="hint mt-2">{{ __('You can use: {name} {order} {total} {track} {shop} {product} {link} {code} {phone}') }}</p>
+                <div class="stack mt-2">
+                    @foreach ($sms['templates'] as $event => $text)
+                        <label class="field"><span class="label small">{{ __('enums.sms.'.$event) }}</span>
+                            <textarea wire:model="sms.templates.{{ $event }}" class="textarea" rows="2" style="min-height:60px"></textarea>
+                            @error('sms.templates.'.$event)<p class="error">{{ $message }}</p>@enderror</label>
+                    @endforeach
+                </div>
+            </details>
+
+            <div class="form-grid cols-2" style="border-top:1px solid var(--line); padding-top:14px">
+                <p class="span-2 bold">🛡️ {{ __('Fake order warning') }}</p>
+                <label class="field"><span class="label">{{ __('Warn after this many finished orders') }}</span>
+                    <input type="number" min="1" wire:model="sms.fraud_min_orders" class="input"></label>
+                <label class="field"><span class="label">{{ __('Warn when delivered share is below (%)') }}</span>
+                    <input type="number" min="1" max="100" wire:model="sms.fraud_warn_success_below" class="input"></label>
+            </div>
+
+            <div><button type="submit" class="btn"><x-icon name="check" class="icon-sm" /> {{ __('Save SMS settings') }}</button></div>
+        </div>
+
+        <div class="card-body stack" style="border-top:1px solid var(--line)">
+            <p class="bold">{{ __('Test SMS') }}</p>
+            <div class="row wrap">
+                <input type="tel" wire:model="testPhone" class="input @error('testPhone') is-invalid @enderror" placeholder="01XXXXXXXXX" style="max-width:220px">
+                <button type="button" class="btn btn-light" wire:click="sendTestSms" wire:loading.attr="disabled" wire:target="sendTestSms">{{ __('Send test SMS') }}</button>
+            </div>
+            @error('testPhone')<p class="error">{{ $message }}</p>@enderror
+            @if ($testResult)<div class="alert alert-info small">{{ $testResult }}</div>@endif
+            <p class="hint">{{ __('Save first, then test.') }}</p>
+
+            @if ($smsLog->isNotEmpty())
+                <details>
+                    <summary class="small" style="cursor:pointer">{{ __('Last SMS sent') }}</summary>
+                    <table class="table mt-2">
+                        @foreach ($smsLog as $row)
+                            <tr>
+                                <td class="nowrap small">{{ bn_digits($row->created_at->format('d M, h:i A')) }}</td>
+                                <td class="small">{{ $row->phone }}</td>
+                                <td class="small">{{ \Illuminate\Support\Str::limit($row->message, 60) }}</td>
+                                <td><span class="badge {{ $row->status === 'sent' ? 'badge-green' : 'badge-red' }}">{{ $row->status === 'sent' ? __('Sent') : __('Failed') }}</span></td>
+                            </tr>
+                        @endforeach
+                    </table>
+                </details>
+            @endif
+        </div>
+    </form>
+
     {{-- Password --}}
     <form wire:submit="changePassword" class="card">
         <div class="card-head"><h2 class="card-title">{{ __('Change my password') }}</h2></div>

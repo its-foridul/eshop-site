@@ -56,4 +56,14 @@ return [
         'sales' => 'See money totals (sold today / this month) on the dashboard.',
         'marketing' => 'Coupons, buy-together offers, approving reviews and customer quotes.',
     ],
+    'sms' => [
+        'order_placed' => 'Order placed',
+        'order_confirmed' => 'Order confirmed',
+        'order_shipped' => 'Given to courier',
+        'order_delivered' => 'Delivered',
+        'order_cancelled' => 'Order cancelled',
+        'back_in_stock' => 'Product back in stock',
+        'admin_new_order' => 'New order came',
+        'otp' => 'Login code',
+    ],
 ];

@@ -66,6 +66,7 @@
             <header class="admin-top">
                 <button type="button" class="icon-btn menu-btn" x-on:click="menu = true" aria-label="{{ __('Menu') }}"><x-icon name="menu" /></button>
                 <h1>{{ $title ?? '' }}</h1>
+                @if ($me->canUse('orders'))<span style="margin-left:auto"><livewire:admin.new-order-alert /></span>@endif
             </header>
             <div class="admin-content">
                 @if (session('ok'))

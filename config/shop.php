@@ -13,6 +13,20 @@ return [
     'order_prefix' => 'WEB-',
 
     /*
+     * Default SMS texts (Bangla). {placeholders} are filled in; each can be changed in Settings.
+     */
+    'sms_templates' => [
+        'order_placed' => '{name}, আপনার অর্ডার {order} পেয়েছি। মোট ৳{total}। শীঘ্রই কল করে কনফার্ম করব। ট্র্যাক: {track} - {shop}',
+        'order_confirmed' => '{name}, আপনার অর্ডার {order} কনফার্ম হয়েছে। ধন্যবাদ! - {shop}',
+        'order_shipped' => '{name}, আপনার অর্ডার {order} কুরিয়ারে দেওয়া হয়েছে। ট্র্যাক: {track} - {shop}',
+        'order_delivered' => '{name}, আপনার অর্ডার {order} ডেলিভারি হয়েছে। আমাদের থেকে কেনার জন্য ধন্যবাদ! রিভিউ দিন: {track} - {shop}',
+        'order_cancelled' => '{name}, আপনার অর্ডার {order} বাতিল হয়েছে। কোনো প্রশ্ন থাকলে কল করুন। - {shop}',
+        'back_in_stock' => '{product} আবার স্টকে এসেছে! এখনই অর্ডার করুন: {link} - {shop}',
+        'admin_new_order' => 'নতুন অর্ডার {order}: {name} ({phone}), ৳{total}',
+        'otp' => '{shop} লগইন কোড: {code}। ৫ মিনিট কার্যকর। কাউকে বলবেন না।',
+    ],
+
+    /*
      * Default values for Settings in the admin panel. Saved values override these.
      */
     'defaults' => [
@@ -48,6 +62,18 @@ return [
 
         // Marketing
         'fb_pixel_id' => null,
+
+        // SMS (any HTTP gateway). sms_events: comma list of SmsService::EVENTS keys.
+        'sms_enabled' => false,
+        'sms_api_url' => null,
+        'sms_api_key' => null,
+        'sms_sender_id' => null,
+        'sms_events' => 'order_placed,order_shipped,order_delivered,back_in_stock',
+        'sms_admin_numbers' => null,
+
+        // Fake order check: warn when a number's delivered share is below this (with enough past orders).
+        'fraud_min_orders' => 2,
+        'fraud_warn_success_below' => 60,
 
         // Look (Admin → Arrange website)
         'header_logo' => 'ostad',

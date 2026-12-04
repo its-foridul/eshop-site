@@ -3,7 +3,9 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\OrderStatus;
+use App\Models\BlockedPhone;
 use App\Models\Order;
+use App\Services\FraudCheck;
 use App\Services\OrderService;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -66,6 +68,26 @@ class OrderShow extends Component
         $this->order->refresh();
     }
 
+    /**
+     * Block or unblock this mobile number from ordering again.
+     */
+    public function toggleBlock(): void
+    {
+        $blocked = BlockedPhone::query()->where('phone', $this->order->phone)->first();
+
+        if ($blocked) {
+            $blocked->delete();
+
+            return;
+        }
+
+        BlockedPhone::query()->create([
+            'phone' => $this->order->phone,
+            'reason' => __('Blocked from order :no', ['no' => $this->order->order_no]),
+            'user_id' => auth()->id(),
+        ]);
+    }
+
     public function saveNote(): void
     {
         $this->validate(['adminNote' => 'nullable|string|max:1000']);
@@ -82,6 +104,8 @@ class OrderShow extends Component
     {
         $this->order->load(['items.product.mainImage', 'logs.user']);
 
-        return view('livewire.admin.order-show')->title(__('Order :no', ['no' => $this->order->order_no]));
+        return view('livewire.admin.order-show', [
+            'risk' => app(FraudCheck::class)->forPhone($this->order->phone, $this->order->id),
+        ])->title(__('Order :no', ['no' => $this->order->order_no]));
     }
 }

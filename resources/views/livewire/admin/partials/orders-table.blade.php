@@ -1,6 +1,9 @@
 @if ($orders->isEmpty())
     <div class="empty"><x-icon name="list" /><p class="muted">{{ __('No orders yet.') }}</p></div>
 @else
+    @php
+        $riskLevels = app(\App\Services\FraudCheck::class)->levels($orders->pluck('phone'));
+    @endphp
     <div class="table-wrap">
         <table class="table">
             <thead>
@@ -22,6 +25,11 @@
                         </td>
                         <td>
                             {{ $order->customer_name }}
+                            @if (($riskLevels[$order->phone] ?? 'new') === 'blocked')
+                                <span class="badge badge-red" title="{{ __('This number is blocked') }}">⛔</span>
+                            @elseif (($riskLevels[$order->phone] ?? 'new') === 'warn')
+                                <span class="badge badge-amber" title="{{ __('Careful: many past orders were not received') }}">⚠️ {{ __('Risky') }}</span>
+                            @endif
                             <div class="muted tiny">{{ $order->phone }}</div>
                         </td>
                         <td class="hide-mobile">{{ $order->delivery_method->label() }}</td>

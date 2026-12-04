@@ -17,6 +17,7 @@ Route::livewire('/cart', Store\CartPage::class)->name('cart');
 Route::livewire('/checkout', Store\Checkout::class)->name('checkout');
 Route::livewire('/order/{orderNo}/thanks', Store\OrderPlaced::class)->name('order.placed');
 Route::livewire('/track', Store\TrackOrder::class)->name('track');
+Route::livewire('/account', Store\Account::class)->name('account');
 Route::post('/locale', LocaleController::class)->name('locale');
 
 /*

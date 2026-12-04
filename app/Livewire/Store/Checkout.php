@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Models\CheckoutDraft;
 use App\Services\Cart;
 use App\Services\CartPricing;
+use App\Services\CustomerAuth;
 use App\Services\OrderService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
@@ -52,6 +53,17 @@ class Checkout extends Component
 
         $this->delivery_method = $this->deliveryOptions()[0]->value ?? '';
         $this->payment_method = $this->paymentOptions()[0]->value ?? '';
+
+        // Logged-in customer: fill in the details from their last order.
+        $auth = app(CustomerAuth::class);
+
+        if ($auth->check()) {
+            $details = $auth->savedDetails();
+            $this->phone = (string) $auth->phone();
+            $this->customer_name = (string) $details['name'];
+            $this->address = (string) $details['address'];
+            $this->delivery_area = $details['area'] ?: $this->delivery_area;
+        }
     }
 
     /**

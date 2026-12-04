@@ -15,6 +15,8 @@
     $shareImage = $shareImage ?? (settings()->get('banner') ? asset('storage/'.settings()->get('banner')) : ($logo ? asset('storage/'.$logo) : null));
     $pixelId = preg_replace('/\D+/', '', (string) settings()->get('fb_pixel_id'));
     $useOstadLogo = settings()->get('header_logo') !== 'upload' || ! $logo;
+    $accountOpen = app(\App\Services\CustomerAuth::class)->isAvailable();
+    $customerPhone = app(\App\Services\CustomerAuth::class)->phone();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -89,10 +91,17 @@
                         <span class="s-act-label"><b>{{ bn_digits($phone) }}</b><span class="sub">{{ __('Call to order') }}</span></span>
                     </a>
                 @endif
-                <a href="{{ route('track') }}" class="s-act s-act-track">
-                    <x-icon name="truck" />
-                    <span class="s-act-label"><b>{{ __('Track order') }}</b><span class="sub">{{ __('Where is my order?') }}</span></span>
-                </a>
+                @if ($accountOpen)
+                    <a href="{{ route('account') }}" class="s-act s-act-track">
+                        <x-icon name="shield" />
+                        <span class="s-act-label"><b>{{ $customerPhone ? __('My account') : __('Log in') }}</b><span class="sub">{{ $customerPhone ? bn_digits($customerPhone) : __('My orders') }}</span></span>
+                    </a>
+                @else
+                    <a href="{{ route('track') }}" class="s-act s-act-track">
+                        <x-icon name="truck" />
+                        <span class="s-act-label"><b>{{ __('Track order') }}</b><span class="sub">{{ __('Where is my order?') }}</span></span>
+                    </a>
+                @endif
                 <livewire:store.cart-badge />
                 <form method="post" action="{{ route('locale') }}" class="lang-switch s-act-label" style="border-color:rgba(255,255,255,.3)">
                     @csrf
@@ -139,6 +148,7 @@
         <div class="stack" style="padding:12px 14px; border-top:1px solid var(--line)">
             <a href="{{ route('shop') }}" class="btn btn-light btn-block">{{ __('All products') }}</a>
             <a href="{{ route('track') }}" class="btn btn-light btn-block"><x-icon name="truck" class="icon-sm" /> {{ __('Track order') }}</a>
+            @if ($accountOpen)<a href="{{ route('account') }}" class="btn btn-light btn-block"><x-icon name="shield" class="icon-sm" /> {{ __('My account') }}</a>@endif
             <form method="post" action="{{ route('locale') }}" class="lang-switch" style="align-self:flex-start">
                 @csrf
                 <button name="locale" value="bn" class="{{ app()->getLocale() === 'bn' ? 'is-on' : '' }}">বাংলা</button>

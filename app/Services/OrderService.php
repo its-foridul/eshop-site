@@ -6,6 +6,7 @@ use App\Enums\DeliveryMethod;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Exceptions\ShopApiException;
+use App\Models\BlockedPhone;
 use App\Models\CheckoutDraft;
 use App\Models\Coupon;
 use App\Models\Order;
@@ -24,6 +25,7 @@ class OrderService
         private CatalogSync $sync,
         private ShopApi $api,
         private CartPricing $pricing,
+        private SmsService $sms,
     ) {}
 
     public function deliveryCharge(DeliveryMethod $method, ?string $area, float $subtotal): float
@@ -67,6 +69,10 @@ class OrderService
         $delivery = DeliveryMethod::from($data['delivery_method']);
         $payment = PaymentMethod::from($data['payment_method']);
         $phone = $this->normalizePhone($data['phone']);
+
+        if (BlockedPhone::isBlocked($phone)) {
+            throw ValidationException::withMessages(['phone' => __('Sorry, we cannot take orders from this number. Please call us.')]);
+        }
         $quote = $this->pricing->quote($lines, $data['coupon_code'] ?? null, $phone, $delivery, $data['delivery_area'] ?? null);
 
         if ($quote['coupon_problem']) {
@@ -123,6 +129,9 @@ class OrderService
         // The customer finished: their unfinished-checkout record now points to the order.
         CheckoutDraft::query()->where('session_id', session()->getId())->update(['order_id' => $order->id]);
 
+        $this->sms->forOrder($order, 'order_placed');
+        $this->sms->newOrderToAdmin($order);
+
         return $order;
     }
 
@@ -160,6 +169,15 @@ class OrderService
         if ($to === OrderStatus::Cancelled && $order->coupon_code) {
             Coupon::query()->where('code', $order->coupon_code)->where('used_count', '>', 0)->decrement('used_count');
         }
+
+        // SMS to the customer for this step (only the steps switched on in Settings).
+        $this->sms->forOrder($order, match ($to) {
+            OrderStatus::Confirmed => 'order_confirmed',
+            OrderStatus::Shipped => 'order_shipped',
+            OrderStatus::Delivered => 'order_delivered',
+            OrderStatus::Cancelled => 'order_cancelled',
+            default => 'none',
+        });
 
         if ($to === OrderStatus::Delivered) {
             $this->sendToShop($order);

@@ -73,19 +73,29 @@ class CatalogSync
             $wasOut = ! $product->inStock();
             $product->update($this->shopFields($row));
 
-            // Came back in stock: people who asked to be told are now ready to contact.
+            // Came back in stock: tell the people who asked (SMS if switched on, else staff calls them).
             if ($wasOut && $product->inStock()) {
-                StockAlert::query()
-                    ->where('product_id', $product->id)
-                    ->whereNull('notified_at')
-                    ->whereNull('back_in_stock_at')
-                    ->update(['back_in_stock_at' => now()]);
+                $this->backInStock($product);
             }
         }
 
         Brand::syncFromProducts();
 
         return $products->count();
+    }
+
+    private function backInStock(Product $product): void
+    {
+        $alerts = StockAlert::query()
+            ->where('product_id', $product->id)
+            ->whereNull('notified_at')
+            ->whereNull('back_in_stock_at')
+            ->get();
+
+        foreach ($alerts as $alert) {
+            $sent = app(SmsService::class)->backInStock($alert->phone, $product);
+            $alert->update(['back_in_stock_at' => now(), 'notified_at' => $sent ? now() : null]);
+        }
     }
 
     /**

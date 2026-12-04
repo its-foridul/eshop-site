@@ -140,6 +140,23 @@
                 <div class="card-head"><h2 class="card-title">{{ __('Customer') }}</h2></div>
                 <div class="card-body stack">
                     <p class="bold">{{ $o->customer_name }}</p>
+                    {{-- How reliable this number has been with past orders --}}
+                    <div class="risk risk-{{ $risk['level'] }}">
+                        <p class="bold small">
+                            @switch ($risk['level'])
+                                @case ('blocked') ⛔ {{ __('This number is blocked') }} @break
+                                @case ('warn') ⚠️ {{ __('Careful: many past orders were not received') }} @break
+                                @case ('good') ✅ {{ __('Good customer') }} @break
+                                @default 🆕 {{ __('New customer') }}
+                            @endswitch
+                        </p>
+                        @if ($risk['total'] > 0)
+                            <p class="small">{{ __('Past orders: :total · delivered :delivered · cancelled :cancelled', ['total' => bn_digits($risk['total']), 'delivered' => bn_digits($risk['delivered']), 'cancelled' => bn_digits($risk['cancelled'])]) }}@if ($risk['success_rate'] !== null) · <b>{{ bn_digits($risk['success_rate']) }}%</b>@endif</p>
+                        @endif
+                        <button type="button" class="btn btn-sm {{ $risk['blocked'] ? 'btn-light' : 'btn-ghost' }}" style="{{ $risk['blocked'] ? '' : 'color:var(--danger)' }}" wire:click="toggleBlock" wire:confirm="{{ $risk['blocked'] ? __('Allow this number to order again?') : __('Block this number? It will not be able to place new orders.') }}">
+                            {{ $risk['blocked'] ? __('Unblock') : '⛔ '.__('Block this number') }}
+                        </button>
+                    </div>
                     <div class="row wrap">
                         <a href="tel:{{ $o->phone }}" class="btn btn-sm"><x-icon name="phone" class="icon-sm" /> {{ $o->phone }}</a>
                         <a href="https://wa.me/88{{ ltrim($o->phone, '+') }}" target="_blank" rel="noopener" class="btn btn-sm btn-light"><x-icon name="whatsapp" class="icon-sm" /> WhatsApp</a>

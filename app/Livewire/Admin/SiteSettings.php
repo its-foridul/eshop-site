@@ -2,11 +2,15 @@
 
 namespace App\Livewire\Admin;
 
+use App\Models\SmsLog;
 use App\Services\ImageService;
+use App\Services\OrderService;
 use App\Services\Settings;
+use App\Services\SmsService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -39,6 +43,17 @@ class SiteSettings extends Component
 
     public string $new_password_confirmation = '';
 
+    /**
+     * SMS form: gateway, events, texts, owner numbers and the fake-order check.
+     *
+     * @var array<string, mixed>
+     */
+    public array $sms = [];
+
+    public string $testPhone = '';
+
+    public ?string $testResult = null;
+
     public function mount(Settings $settings): void
     {
         foreach (self::TEXT as $key) {
@@ -48,6 +63,72 @@ class SiteSettings extends Component
         foreach (self::FLAGS as $key) {
             $this->form[$key] = $settings->bool($key);
         }
+
+        $this->sms = [
+            'enabled' => $settings->bool('sms_enabled'),
+            'api_url' => (string) $settings->get('sms_api_url'),
+            'api_key' => (string) $settings->get('sms_api_key'),
+            'sender_id' => (string) $settings->get('sms_sender_id'),
+            'admin_numbers' => (string) $settings->get('sms_admin_numbers'),
+            'events' => array_values(array_filter(explode(',', (string) $settings->get('sms_events')))),
+            'templates' => collect(array_keys(config('shop.sms_templates')))
+                ->mapWithKeys(fn (string $event) => [$event => (string) ($settings->get('sms_tpl_'.$event) ?: config('shop.sms_templates.'.$event))])
+                ->all(),
+            'fraud_min_orders' => (string) $settings->get('fraud_min_orders'),
+            'fraud_warn_success_below' => (string) $settings->get('fraud_warn_success_below'),
+        ];
+    }
+
+    public function saveSms(Settings $settings): void
+    {
+        $this->validate([
+            'sms.api_url' => ['nullable', 'string', 'max:500', 'regex:/^https?:\/\/\S+$/i'],
+            'sms.api_key' => ['nullable', 'string', 'max:200'],
+            'sms.sender_id' => ['nullable', 'string', 'max:50'],
+            'sms.admin_numbers' => ['nullable', 'string', 'max:200'],
+            'sms.events' => ['array'],
+            'sms.events.*' => [Rule::in(array_keys(SmsService::EVENTS))],
+            'sms.templates.*' => ['required', 'string', 'max:480'],
+            'sms.fraud_min_orders' => ['required', 'integer', 'min:1', 'max:20'],
+            'sms.fraud_warn_success_below' => ['required', 'integer', 'min:1', 'max:100'],
+        ], [], ['sms.api_url' => __('SMS API URL')]);
+
+        if ($this->sms['enabled'] && ! str_contains((string) $this->sms['api_url'], '{message}')) {
+            $this->addError('sms.api_url', __('The API URL must have {phone} and {message} in it.'));
+
+            return;
+        }
+
+        $values = [
+            'sms_enabled' => (bool) $this->sms['enabled'],
+            'sms_api_url' => trim((string) $this->sms['api_url']) ?: null,
+            'sms_api_key' => trim((string) $this->sms['api_key']) ?: null,
+            'sms_sender_id' => trim((string) $this->sms['sender_id']) ?: null,
+            'sms_admin_numbers' => trim((string) $this->sms['admin_numbers']) ?: null,
+            'sms_events' => implode(',', $this->sms['events']),
+            'fraud_min_orders' => (int) $this->sms['fraud_min_orders'],
+            'fraud_warn_success_below' => (int) $this->sms['fraud_warn_success_below'],
+        ];
+
+        foreach ($this->sms['templates'] as $event => $text) {
+            // Saved only when changed, so improved default texts still reach shops that never edited them.
+            $values['sms_tpl_'.$event] = trim($text) === config('shop.sms_templates.'.$event) ? null : trim($text);
+        }
+
+        $settings->save($values);
+        session()->flash('ok', __('SMS settings saved.'));
+        $this->redirectRoute('admin.settings');
+    }
+
+    public function sendTestSms(SmsService $smsService): void
+    {
+        $this->testPhone = app(OrderService::class)->normalizePhone($this->testPhone);
+        $this->validate(['testPhone' => ['required', 'regex:/^01[3-9]\d{8}$/']], [], ['testPhone' => __('Mobile number')]);
+
+        $log = $smsService->send($this->testPhone, __('Test SMS from :shop. SMS is working!', ['shop' => settings()->localized('site_name')]), 'test');
+        $this->testResult = $log->status === 'sent'
+            ? __('Sent! Check the phone. (Gateway answer: :answer)', ['answer' => mb_substr((string) $log->response, 0, 120)])
+            : __('Not sent: :answer', ['answer' => mb_substr((string) $log->response, 0, 200)]);
     }
 
     public function save(Settings $settings, ImageService $images): void
@@ -142,6 +223,8 @@ class SiteSettings extends Component
         return view('livewire.admin.site-settings', [
             'logoPath' => $settings->get('logo'),
             'bannerPath' => $settings->get('banner'),
+            'smsEvents' => SmsService::EVENTS,
+            'smsLog' => SmsLog::query()->latest('id')->limit(10)->get(),
         ])->title(__('Settings'));
     }
 }

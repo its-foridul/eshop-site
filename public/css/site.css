@@ -750,3 +750,15 @@ body.store { background: #f2f4f8; overflow-x: hidden; }
 .star-pick button { border: 0; background: none; font-size: 30px; line-height: 1; color: #d1d5db; cursor: pointer; padding: 0 2px; }
 .star-pick button.on { color: #f59e0b; }
 .review-form { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fafafa; }
+
+/* Admin: new order alert */
+.sound-toggle { border: 1px dashed var(--accent); background: #fff7f2; color: var(--accent); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; font-weight: 600; }
+.order-toast { position: fixed; right: 16px; top: 72px; z-index: 130; width: min(360px, calc(100vw - 32px)); display: flex; align-items: center; gap: 10px; background: #111827; color: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow-lg); border-left: 4px solid var(--accent); }
+.order-toast a { color: #fff; }
+
+/* Fake order check on the order page */
+.risk { border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.risk-good { background: #f0fdf4; border-color: #bbf7d0; }
+.risk-new { background: #f8fafc; }
+.risk-warn { background: #fffbeb; border-color: #fde68a; }
+.risk-blocked { background: #fef2f2; border-color: #fecaca; }
