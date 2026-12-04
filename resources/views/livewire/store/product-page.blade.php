@@ -87,6 +87,9 @@
 
             <div>
                 <h1 class="product-title">{{ $p->displayName() }}</h1>
+                @if ($rating['count'] > 0)
+                    <a href="#reviews" class="row mt-1 small" style="gap:6px">@include('partials.stars', ['value' => $rating['average']]) <b>{{ bn_digits($rating['average']) }}</b> <span class="muted">({{ __(':count reviews', ['count' => bn_digits($rating['count'])]) }})</span></a>
+                @endif
 
                 <div class="key-info">
                     <span>{{ __('Status') }}:
@@ -102,10 +105,15 @@
                 </div>
 
                 <div class="price-box">
+                    @if ($p->isOnSale() && $p->sale_ends_at)
+                        <div class="sale-strip" x-data="countdown(@js($p->sale_ends_at->toIso8601String()))" x-show="! over">
+                            ⚡ {{ __('Flash sale ends in') }} <b><template x-if="days > 0"><span x-text="days + 'd '"></span></template><span x-text="left"></span></b>
+                        </div>
+                    @endif
                     <div class="row wrap" style="align-items:baseline">
                         <span class="product-price" style="color:var(--price)">{{ money($p->price()) }}</span>
                         @if ($saved > 0)
-                            <span class="price-old" style="font-size:17px">{{ money($p->compare_price) }}</span>
+                            <span class="price-old" style="font-size:17px">{{ money($p->oldPrice()) }}</span>
                             <span class="p-save">{{ __('Save :amount', ['amount' => money($saved)]) }}</span>
                         @endif
                     </div>
@@ -132,6 +140,20 @@
                         </div>
                         <button type="button" class="btn btn-accent" wire:click="buyThis" wire:loading.attr="disabled">{{ __('Buy now') }}</button>
                         <button type="button" class="btn btn-light" style="border-color:var(--accent); color:var(--accent)" wire:click="add" wire:loading.attr="disabled"><x-icon name="cart" class="icon-sm" /> {{ __('Add to cart') }}</button>
+                    </div>
+                @else
+                    {{-- Out of stock: leave a number, we tell them when it is back --}}
+                    <div class="stock-alert mt-3">
+                        @if ($alertSaved)
+                            <p class="stock-ok">✓ {{ __('Done! We will tell you on :phone when it is back.', ['phone' => bn_digits($alertPhone)]) }}</p>
+                        @else
+                            <p class="bold">🔔 {{ __('Tell me when it is back in stock') }}</p>
+                            <form wire:submit="requestStockAlert" class="row mt-2">
+                                <input type="tel" wire:model="alertPhone" class="input @error('alertPhone') is-invalid @enderror" placeholder="01XXXXXXXXX" inputmode="tel" style="min-height:42px">
+                                <button type="submit" class="btn" wire:loading.attr="disabled">{{ __('Notify me') }}</button>
+                            </form>
+                            @error('alertPhone')<p class="error">{{ $message }}</p>@enderror
+                        @endif
                     </div>
                 @endif
 
@@ -160,6 +182,32 @@
         </div>
     </div>
 
+    {{-- Buy together offers --}}
+    @foreach ($bundles as $bundle)
+        @php
+            $setPrice = $bundle->setPrice();
+        @endphp
+        <section class="product-box mt-4 bundle-box" wire:key="bundle-{{ $bundle->id }}">
+            <div class="row-between wrap">
+                <h2 class="card-title">🎁 {{ __('Buy together and save') }}: {{ $bundle->label() }}</h2>
+                <span class="p-save">{{ __('Save :amount', ['amount' => money($bundle->discount)]) }}</span>
+            </div>
+            <div class="bundle-items mt-3">
+                @foreach ($bundle->products as $item)
+                    <a href="{{ route('product', $item) }}" class="bundle-item {{ $item->id === $p->id ? 'is-this' : '' }}">
+                        <span class="cart-thumb">@if ($item->imageUrl())<img src="{{ $item->imageUrl() }}" alt="">@else<x-icon name="image" style="color:#9ca3af" />@endif</span>
+                        <span class="small">{{ $item->displayName() }}<br><b>{{ money($item->price()) }}</b></span>
+                    </a>
+                    @unless ($loop->last)<span class="bundle-plus">+</span>@endunless
+                @endforeach
+            </div>
+            <div class="row-between wrap mt-3">
+                <span>{{ __('Together') }}: <span class="price-old">{{ money($setPrice['normal']) }}</span> <b style="color:var(--price); font-size:20px">{{ money($setPrice['offer']) }}</b></span>
+                <button type="button" class="btn btn-accent" wire:click="addBundle({{ $bundle->id }})" wire:loading.attr="disabled"><x-icon name="cart" class="icon-sm" /> {{ __('Add all to cart') }}</button>
+            </div>
+        </section>
+    @endforeach
+
     {{-- Specification / Description tabs --}}
     <section class="product-box mt-4" x-data="{ tab: '{{ $p->displayDescription() ? 'desc' : 'spec' }}' }">
         <div class="ptabs" role="tablist">
@@ -178,6 +226,29 @@
                 @endforeach
             </table>
         </div>
+    </section>
+
+    {{-- Reviews --}}
+    <section class="product-box mt-4" id="reviews">
+        <div class="row-between wrap">
+            <h2 class="card-title">⭐ {{ __('Customer reviews') }}</h2>
+            @if ($rating['count'] > 0)
+                <span class="row" style="gap:6px">@include('partials.stars', ['value' => $rating['average']]) <b>{{ bn_digits($rating['average']) }}/৫</b> <span class="muted small">({{ bn_digits($rating['count']) }})</span></span>
+            @endif
+        </div>
+        @forelse ($p->reviews as $review)
+            <div class="review" wire:key="review-{{ $review->id }}">
+                <div class="row-between">
+                    <span class="row" style="gap:8px"><span class="t-avatar" style="width:32px;height:32px">{{ mb_strtoupper(mb_substr($review->name, 0, 1)) }}</span> <b>{{ $review->shortName() }}</b> <span class="badge badge-green">✓ {{ __('Bought it') }}</span></span>
+                    <span class="muted small">{{ bn_digits($review->created_at->format('d M Y')) }}</span>
+                </div>
+                <div class="mt-1">@include('partials.stars', ['value' => $review->rating])</div>
+                @if ($review->comment)<p class="mt-1">{{ $review->comment }}</p>@endif
+                @if ($review->photoUrl())<a href="{{ $review->photoUrl() }}" target="_blank"><img src="{{ $review->photoUrl() }}" alt="" class="review-photo" loading="lazy"></a>@endif
+            </div>
+        @empty
+            <p class="muted mt-3">{{ __('No reviews yet. Customers can review after they receive the product (from “Track order”).') }}</p>
+        @endforelse
     </section>
 
     @if ($related->isNotEmpty())

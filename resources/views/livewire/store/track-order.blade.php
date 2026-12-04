@@ -66,8 +66,55 @@
                         <span>{{ money($item->line_total) }}</span>
                     </div>
                 @endforeach
+                @if ((float) $order->discount > 0)<div class="sum-row discount-row"><span>{{ __('Discount') }}@if ($order->coupon_code)<span> · {{ $order->coupon_code }}</span>@endif</span><span>−{{ money($order->discount) }}</span></div>@endif
                 <div class="sum-row sum-total"><span>{{ __('Total') }}</span><span>{{ money($order->total) }}</span></div>
             </div>
         </div>
+
+        {{-- Delivered: the customer can review each product --}}
+        @if ($order->status === \App\Enums\OrderStatus::Delivered)
+            <div class="card mt-4">
+                <div class="card-head"><h2 class="card-title">⭐ {{ __('Review your products') }}</h2></div>
+                <div class="card-body stack">
+                    @if (session('review_ok'))
+                        <div class="alert alert-ok"><x-icon name="check" class="icon-sm" /> {{ session('review_ok') }}</div>
+                    @endif
+                    @foreach ($order->items as $item)
+                        <div wire:key="rev-item-{{ $item->id }}">
+                            <div class="row-between">
+                                <span class="bold small">{{ $item->name }}</span>
+                                @if (! $item->product_id)
+                                    <span class="muted tiny">{{ __('No longer sold') }}</span>
+                                @elseif (in_array($item->product_id, $reviewed, true))
+                                    <span class="badge badge-green">✓ {{ __('Reviewed') }}</span>
+                                @elseif ($reviewItemId !== $item->id)
+                                    <button type="button" class="btn btn-sm btn-light" wire:click="startReview({{ $item->id }})">{{ __('Write a review') }}</button>
+                                @endif
+                            </div>
+                            @if ($reviewItemId === $item->id)
+                                <form wire:submit="submitReview" class="review-form mt-2">
+                                    <div class="star-pick" role="radiogroup" aria-label="{{ __('Rating') }}">
+                                        @for ($s = 1; $s <= 5; $s++)
+                                            <button type="button" wire:click="$set('reviewRating', {{ $s }})" class="{{ $reviewRating >= $s ? 'on' : '' }}" aria-label="{{ $s }}">★</button>
+                                        @endfor
+                                    </div>
+                                    <textarea wire:model="reviewComment" class="textarea mt-2" rows="3" placeholder="{{ __('How was the product? (optional)') }}"></textarea>
+                                    <label class="btn btn-sm btn-light mt-2" style="cursor:pointer">
+                                        <input type="file" wire:model="reviewPhoto" accept="image/*" class="sr-only">
+                                        <x-icon name="image" class="icon-sm" /> {{ $reviewPhoto ? __('Photo added') : __('Add a photo (optional)') }}
+                                    </label>
+                                    @error('reviewPhoto')<p class="error">{{ $message }}</p>@enderror
+                                    @error('reviewComment')<p class="error">{{ $message }}</p>@enderror
+                                    <div class="row mt-2">
+                                        <button type="submit" class="btn" wire:loading.attr="disabled">{{ __('Send review') }}</button>
+                                        <button type="button" class="btn btn-ghost" wire:click="$set('reviewItemId', null)">{{ __('Cancel') }}</button>
+                                    </div>
+                                </form>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
     @endif
 </div>

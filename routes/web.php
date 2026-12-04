@@ -38,6 +38,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::livewire('/products/{product:id}/edit', Admin\ProductEdit::class)->name('products.edit')->can('products');
         Route::livewire('/categories', Admin\CategoryIndex::class)->name('categories')->can('categories');
         Route::livewire('/design', Admin\SiteDesign::class)->name('design')->can('design');
+        Route::livewire('/offers', Admin\Offers::class)->name('offers')->can('marketing');
+        Route::livewire('/follow-ups', Admin\FollowUps::class)->name('follow-ups')->can('orders');
         Route::livewire('/settings', Admin\SiteSettings::class)->name('settings')->can('settings');
         Route::livewire('/staff', Admin\StaffIndex::class)->name('staff')->can('staff');
 

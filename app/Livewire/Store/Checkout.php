@@ -4,7 +4,9 @@ namespace App\Livewire\Store;
 
 use App\Enums\DeliveryMethod;
 use App\Enums\PaymentMethod;
+use App\Models\CheckoutDraft;
 use App\Services\Cart;
+use App\Services\CartPricing;
 use App\Services\OrderService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
@@ -33,6 +35,12 @@ class Checkout extends Component
     public string $payer_number = '';
 
     public string $customer_note = '';
+
+    /** What the customer typed in the coupon box. */
+    public string $couponInput = '';
+
+    /** Coupon that passed the check and is taken off the total. */
+    public string $coupon_code = '';
 
     public function mount(Cart $cart): void
     {
@@ -92,6 +100,73 @@ class Checkout extends Component
         }
     }
 
+    public function applyCoupon(Cart $cart, CartPricing $pricing, OrderService $orders): void
+    {
+        $this->resetErrorBag('coupon_code');
+        $code = strtoupper(trim($this->couponInput));
+
+        if ($code === '') {
+            return;
+        }
+
+        $quote = $pricing->quote($cart->lines(), $code, $orders->normalizePhone($this->phone) ?: null);
+
+        if ($quote['coupon_problem']) {
+            $this->addError('coupon_code', $quote['coupon_problem']);
+
+            return;
+        }
+
+        $this->coupon_code = $code;
+        $this->couponInput = $code;
+    }
+
+    public function removeCoupon(): void
+    {
+        $this->reset('coupon_code', 'couponInput');
+        $this->resetErrorBag('coupon_code');
+    }
+
+    /**
+     * Name, phone or address typed: keep an "unfinished checkout" so staff can call if the
+     * customer leaves without ordering.
+     */
+    public function updated(string $property): void
+    {
+        $cart = app(Cart::class);
+        $orders = app(OrderService::class);
+
+        if (! in_array($property, ['phone', 'customer_name', 'address'], true)) {
+            return;
+        }
+
+        $phone = $orders->normalizePhone($this->phone);
+
+        if (! preg_match('/^01[3-9]\d{8}$/', $phone)) {
+            return;
+        }
+
+        $lines = $cart->lines();
+
+        if ($lines->isEmpty()) {
+            return;
+        }
+
+        CheckoutDraft::query()->updateOrCreate(['session_id' => session()->getId()], [
+            'customer_name' => mb_substr(trim($this->customer_name), 0, 100) ?: null,
+            'phone' => $phone,
+            'address' => mb_substr(trim($this->address), 0, 255) ?: null,
+            'items' => $lines->map(fn (array $line) => [
+                'product_id' => $line['product']->id,
+                'name' => $line['product']->displayName(),
+                'quantity' => $line['quantity'],
+                'price' => $line['price'],
+            ])->values()->all(),
+            'subtotal' => round($lines->sum('total'), 2),
+            'order_id' => null,
+        ]);
+    }
+
     public function placeOrder(OrderService $orders): void
     {
         $key = 'checkout|'.request()->ip();
@@ -116,6 +191,7 @@ class Checkout extends Component
             'transaction_ref' => [Rule::requiredIf($isMobile), 'nullable', 'string', 'min:6', 'max:30', 'regex:/^[A-Za-z0-9]+$/'],
             'payer_number' => [Rule::requiredIf($isMobile), 'nullable', 'string', 'regex:/^01[3-9]\d{8}$/'],
             'customer_note' => ['nullable', 'string', 'max:500'],
+            'coupon_code' => ['nullable', 'string', 'max:30'],
         ], [
             'phone.regex' => __('Enter a valid mobile number, like 01712345678.'),
             'payer_number.regex' => __('Enter a valid mobile number, like 01712345678.'),
@@ -137,23 +213,33 @@ class Checkout extends Component
         $this->redirectRoute('order.placed', ['orderNo' => $order->order_no]);
     }
 
-    public function render(Cart $cart, OrderService $orders): View
+    public function render(Cart $cart, CartPricing $pricing, OrderService $orders): View
     {
         $lines = $cart->lines();
-        $subtotal = round($lines->sum('total'), 2);
-        $deliveryCharge = $this->delivery_method
-            ? $orders->deliveryCharge(DeliveryMethod::from($this->delivery_method), $this->delivery_area, $subtotal)
-            : 0.0;
+        $quote = $pricing->quote(
+            $lines,
+            $this->coupon_code ?: null,
+            $orders->normalizePhone($this->phone) ?: null,
+            DeliveryMethod::tryFrom($this->delivery_method),
+            $this->delivery_area,
+        );
+
+        // A coupon that stopped working (cart changed below the minimum, etc.) is dropped with a message.
+        if ($this->coupon_code !== '' && $quote['coupon_problem']) {
+            $this->addError('coupon_code', $quote['coupon_problem']);
+            $this->coupon_code = '';
+        }
 
         return view('livewire.store.checkout', [
             'lines' => $lines,
-            'subtotal' => $subtotal,
-            'deliveryCharge' => $deliveryCharge,
-            'total' => round($subtotal + $deliveryCharge, 2),
+            'quote' => $quote,
+            'subtotal' => $quote['subtotal'],
+            'deliveryCharge' => $quote['delivery_charge'],
+            'total' => $quote['total'],
             'deliveryOptions' => $this->deliveryOptions(),
             'paymentOptions' => $this->paymentOptions(),
         ])->title(__('Checkout'))->layoutData([
-            'pixelEvent' => ['InitiateCheckout', ['value' => $subtotal, 'currency' => 'BDT', 'num_items' => $lines->sum('quantity')]],
+            'pixelEvent' => ['InitiateCheckout', ['value' => $quote['total'], 'currency' => 'BDT', 'num_items' => $lines->sum('quantity')]],
         ]);
     }
 }

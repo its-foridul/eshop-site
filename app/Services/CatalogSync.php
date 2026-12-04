@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ShopApiException;
 use App\Models\Brand;
 use App\Models\Product;
+use App\Models\StockAlert;
 use Illuminate\Support\Collection;
 
 /**
@@ -69,7 +70,17 @@ class CatalogSync
                 continue;
             }
 
+            $wasOut = ! $product->inStock();
             $product->update($this->shopFields($row));
+
+            // Came back in stock: people who asked to be told are now ready to contact.
+            if ($wasOut && $product->inStock()) {
+                StockAlert::query()
+                    ->where('product_id', $product->id)
+                    ->whereNull('notified_at')
+                    ->whereNull('back_in_stock_at')
+                    ->update(['back_in_stock_at' => now()]);
+            }
         }
 
         Brand::syncFromProducts();

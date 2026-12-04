@@ -105,14 +105,16 @@ class SiteDesignTest extends TestCase
 
         $this->get('/')->assertSee('Best chargers')->assertSee('Wall Charger');
 
-        // New sections go to the bottom (after Brands and Recently viewed); moving it up
-        // past those two and "New arrivals" puts it before "New arrivals".
+        // New sections go to the bottom; press ↑ until it is just above "New arrivals".
         $page = Livewire::test(SiteDesign::class);
+        $newArrivals = HomeSection::query()->where('type', HomeSectionType::NewArrivals)->sole();
+        $position = fn (HomeSection $row) => HomeSection::query()->orderBy('sort_order')->orderBy('id')->pluck('id')->search($row->id);
 
-        foreach (range(1, 3) as $step) {
+        for ($presses = 0; $position($section) > $position($newArrivals) && $presses < 20; $presses++) {
             $page->call('moveSection', $section->id, -1);
         }
 
+        $this->assertSame($position($newArrivals) - 1, $position($section));
         $this->get('/')->assertSeeInOrder(['Best chargers', 'New arrivals']);
 
         // Switched off: gone from the home page.

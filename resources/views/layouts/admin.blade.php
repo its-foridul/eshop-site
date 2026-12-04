@@ -6,9 +6,11 @@
     $nav = array_filter([
         ['admin.dashboard', 'home', __('Dashboard'), null, null],
         ['admin.orders', 'list', __('Orders'), $newOrders, 'orders'],
+        ['admin.follow-ups', 'phone', __('Follow-ups'), $me->canUse('orders') ? (\App\Livewire\Admin\FollowUps::openDraftCount() + \App\Models\StockAlert::query()->whereNull('notified_at')->whereNotNull('back_in_stock_at')->count()) : null, 'orders'],
         ['admin.products', 'box', __('Products'), null, 'products'],
         ['admin.categories', 'list', __('Categories'), null, 'categories'],
         ['admin.design', 'image', __('Arrange website'), null, 'design'],
+        ['admin.offers', 'star', __('Offers & reviews'), $me->canUse('marketing') ? \App\Models\Review::query()->where('is_approved', false)->count() : null, 'marketing'],
         ['admin.settings', 'settings', __('Settings'), null, 'settings'],
         ['admin.staff', 'shield', __('Staff & access'), null, 'staff'],
     ], fn ($item) => $item[4] === null || $me->canUse($item[4]));

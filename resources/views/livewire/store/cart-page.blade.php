@@ -46,8 +46,12 @@
                 <div class="card-body">
                     <h2 class="card-title mb-3">{{ __('Order summary') }}</h2>
                     <div class="sum-row"><span>{{ __('Subtotal') }}</span><span>{{ money($subtotal) }}</span></div>
+                    @foreach ($quote['bundles'] as $offer)
+                        <div class="sum-row discount-row"><span>🎁 {{ $offer['bundle']->label() }}</span><span>−{{ money($offer['discount']) }}</span></div>
+                    @endforeach
                     <div class="sum-row muted small"><span>{{ __('Delivery charge') }}</span><span>{{ __('Calculated at checkout') }}</span></div>
-                    <div class="sum-row sum-total"><span>{{ __('Total') }}</span><span>{{ money($subtotal) }}</span></div>
+                    <div class="sum-row sum-total"><span>{{ __('Total') }}</span><span>{{ money($quote['total']) }}</span></div>
+                    <p class="hint center">🎟️ {{ __('Have a coupon? Enter it at checkout.') }}</p>
                     @if ($hasProblems)
                         <div class="alert alert-warn mt-3">{{ __('Please fix the stock problems in your cart first.') }}</div>
                     @endif

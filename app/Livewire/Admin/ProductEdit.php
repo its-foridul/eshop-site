@@ -46,6 +46,12 @@ class ProductEdit extends Component
 
     public string $extra_models = '';
 
+    public string $sale_price = '';
+
+    public string $sale_starts_at = '';
+
+    public string $sale_ends_at = '';
+
     /** @var array<int, TemporaryUploadedFile> */
     public array $photos = [];
 
@@ -68,6 +74,9 @@ class ProductEdit extends Component
             'sort_order' => (int) $product->sort_order,
             'site_category_id' => $product->site_category_id,
             'extra_models' => (string) $product->extra_models,
+            'sale_price' => $product->sale_price !== null ? (string) (float) $product->sale_price : '',
+            'sale_starts_at' => $product->sale_starts_at?->format('Y-m-d\TH:i') ?? '',
+            'sale_ends_at' => $product->sale_ends_at?->format('Y-m-d\TH:i') ?? '',
         ]);
     }
 
@@ -85,14 +94,28 @@ class ProductEdit extends Component
             'sort_order' => 'integer|min:-9999|max:9999',
             'site_category_id' => 'required|integer|exists:categories,id',
             'extra_models' => 'nullable|string|max:500',
+            'sale_price' => 'nullable|numeric|min:0|max:9999999',
+            'sale_starts_at' => 'nullable|date',
+            'sale_ends_at' => 'nullable|date|after:sale_starts_at',
         ], [], [
             'online_price' => __('Online price'),
             'compare_price' => __('Old price (crossed out)'),
             'site_category_id' => __('Category'),
+            'sale_price' => __('Flash sale price'),
+            'sale_starts_at' => __('Sale starts'),
+            'sale_ends_at' => __('Sale ends'),
         ]);
 
-        foreach (['name', 'name_bn', 'description', 'description_bn', 'online_price', 'compare_price', 'extra_models'] as $field) {
+        foreach (['name', 'name_bn', 'description', 'description_bn', 'online_price', 'compare_price', 'extra_models', 'sale_price', 'sale_starts_at', 'sale_ends_at'] as $field) {
             $data[$field] = trim((string) $data[$field]) === '' ? null : $data[$field];
+        }
+
+        $regularPrice = (float) ($data['online_price'] ?? $this->product->shop_price);
+
+        if ($data['sale_price'] !== null && (float) $data['sale_price'] >= $regularPrice) {
+            $this->addError('sale_price', __('The flash sale price must be lower than the normal price (:price).', ['price' => money($regularPrice)]));
+
+            return;
         }
 
         $newName = $data['name'] ?: $this->product->shop_name;

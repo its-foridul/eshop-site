@@ -34,7 +34,7 @@
                     <h2 class="qv-title">{{ $product->displayName() }}</h2>
                     <div class="row wrap mt-2" style="align-items:baseline">
                         <span class="product-price" style="color:var(--price); font-size:24px">{{ money($product->price()) }}</span>
-                        @if ($saved > 0)<span class="price-old">{{ money($product->compare_price) }}</span>@endif
+                        @if ($saved > 0)<span class="price-old">{{ money($product->oldPrice()) }}</span>@endif
                     </div>
                     <p class="mt-1">
                         @if ($product->inStock())

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
-#[Fillable(['order_no', 'status', 'customer_name', 'phone', 'address', 'delivery_method', 'delivery_area', 'payment_method', 'transaction_ref', 'payer_number', 'payment_verified_at', 'subtotal', 'delivery_charge', 'total', 'customer_note', 'admin_note', 'cancel_reason', 'confirmed_at', 'packed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'shop_invoice_no', 'shop_synced_at', 'shop_sync_error'])]
+#[Fillable(['order_no', 'status', 'customer_name', 'phone', 'address', 'delivery_method', 'delivery_area', 'payment_method', 'transaction_ref', 'payer_number', 'payment_verified_at', 'subtotal', 'delivery_charge', 'coupon_code', 'discount', 'discount_note', 'total', 'customer_note', 'admin_note', 'cancel_reason', 'confirmed_at', 'packed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'shop_invoice_no', 'shop_synced_at', 'shop_sync_error'])]
 class Order extends Model
 {
     protected function casts(): array
@@ -21,6 +21,7 @@ class Order extends Model
             'payment_method' => PaymentMethod::class,
             'subtotal' => 'decimal:2',
             'delivery_charge' => 'decimal:2',
+            'discount' => 'decimal:2',
             'total' => 'decimal:2',
             'payment_verified_at' => 'datetime',
             'confirmed_at' => 'datetime',

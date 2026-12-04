@@ -150,9 +150,37 @@
                         </div>
                     </div>
                 @endforeach
-                <div class="sum-row" style="border-top:1px solid var(--line); margin-top:6px; padding-top:10px"><span>{{ __('Subtotal') }}</span><span>{{ money($subtotal) }}</span></div>
+                {{-- Coupon --}}
+                <div class="coupon-box mt-3">
+                    @if ($quote['coupon'])
+                        <div class="coupon-applied">
+                            <span>🎟️ <b>{{ $quote['coupon']->code }}</b> · {{ $quote['coupon']->label() }}</span>
+                            <button type="button" class="btn btn-ghost btn-sm" wire:click="removeCoupon">✕ {{ __('Remove') }}</button>
+                        </div>
+                    @else
+                        <div class="coupon-form" x-data="{ show: @js($errors->has('coupon_code')) }">
+                            <button type="button" class="btn btn-ghost btn-sm" x-show="! show" x-on:click="show = true">🎟️ {{ __('Have a coupon code?') }}</button>
+                            <div x-show="show" x-cloak class="row">
+                                <input type="text" wire:model="couponInput" wire:keydown.enter.prevent="applyCoupon" class="input" placeholder="{{ __('Coupon code') }}" style="text-transform:uppercase; min-height:40px">
+                                <button type="button" class="btn btn-light" wire:click="applyCoupon" wire:loading.attr="disabled" wire:target="applyCoupon">{{ __('Apply') }}</button>
+                            </div>
+                        </div>
+                    @endif
+                    @error('coupon_code')<p class="error">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="sum-row" style="border-top:1px solid var(--line); margin-top:10px; padding-top:10px"><span>{{ __('Subtotal') }}</span><span>{{ money($subtotal) }}</span></div>
+                @foreach ($quote['bundles'] as $offer)
+                    <div class="sum-row discount-row"><span>🎁 {{ $offer['bundle']->label() }}@if ($offer['sets'] > 1) × {{ bn_digits($offer['sets']) }}@endif</span><span>−{{ money($offer['discount']) }}</span></div>
+                @endforeach
+                @if ($quote['coupon_discount'] > 0)
+                    <div class="sum-row discount-row"><span>🎟️ {{ __('Coupon :code', ['code' => $quote['coupon']->code]) }}</span><span>−{{ money($quote['coupon_discount']) }}</span></div>
+                @endif
                 <div class="sum-row"><span>{{ __('Delivery charge') }}</span><span>{{ $deliveryCharge > 0 ? money($deliveryCharge) : __('Free') }}</span></div>
                 <div class="sum-row sum-total"><span>{{ __('Total') }}</span><span>{{ money($total) }}</span></div>
+                @if ($quote['discount'] > 0)
+                    <p class="saving-note">🎉 {{ __('You save :amount on this order', ['amount' => money($quote['discount'])]) }}</p>
+                @endif
 
                 <button type="submit" class="btn btn-accent btn-lg btn-block mt-4" wire:loading.attr="disabled" wire:target="placeOrder">
                     <span wire:loading.remove wire:target="placeOrder">{{ __('Place order') }}</span>

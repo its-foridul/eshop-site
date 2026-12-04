@@ -122,7 +122,7 @@ class StaffAccessTest extends TestCase
 
         $sumi = User::query()->where('email', 'sumi@shop.local')->sole();
         $this->assertFalse($sumi->isOwner());
-        $this->assertEqualsCanonicalizing(['products', 'categories', 'design', 'orders'], $sumi->areas());
+        $this->assertEqualsCanonicalizing(['products', 'categories', 'design', 'marketing', 'orders'], $sumi->areas());
         $this->assertFalse($sumi->canUse('settings'));
 
         // Owner unticks "design" for her only.

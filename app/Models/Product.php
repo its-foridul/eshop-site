@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
@@ -15,7 +16,7 @@ use Illuminate\Support\Str;
 /**
  * A shop product picked for the website.
  */
-#[Fillable(['shop_product_id', 'site_category_id', 'slug', 'sku', 'shop_name', 'name', 'name_bn', 'description', 'description_bn', 'category_id', 'category_name', 'category_name_bn', 'brand', 'compatible_models', 'extra_models', 'warranty_days', 'unit', 'shop_price', 'online_price', 'compare_price', 'stock', 'shop_image_url', 'is_visible', 'is_featured', 'in_shop', 'sort_order', 'synced_at'])]
+#[Fillable(['shop_product_id', 'site_category_id', 'slug', 'sku', 'shop_name', 'name', 'name_bn', 'description', 'description_bn', 'category_id', 'category_name', 'category_name_bn', 'brand', 'compatible_models', 'extra_models', 'warranty_days', 'unit', 'shop_price', 'online_price', 'compare_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'stock', 'shop_image_url', 'is_visible', 'is_featured', 'in_shop', 'sort_order', 'synced_at'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -27,6 +28,9 @@ class Product extends Model
             'shop_price' => 'decimal:2',
             'online_price' => 'decimal:2',
             'compare_price' => 'decimal:2',
+            'sale_price' => 'decimal:2',
+            'sale_starts_at' => 'datetime',
+            'sale_ends_at' => 'datetime',
             'stock' => 'decimal:3',
             'warranty_days' => 'integer',
             'is_visible' => 'boolean',
@@ -113,6 +117,38 @@ class Product extends Model
     }
 
     /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /**
+     * @return BelongsToMany<Bundle, $this>
+     */
+    public function bundles(): BelongsToMany
+    {
+        return $this->belongsToMany(Bundle::class);
+    }
+
+    /**
+     * Average of approved star ratings (load with withAvg/withCount for lists).
+     *
+     * @return array{average: float, count: int}
+     */
+    public function ratingSummary(): array
+    {
+        if (array_key_exists('reviews_avg_rating', $this->attributes)) {
+            return ['average' => round((float) $this->reviews_avg_rating, 1), 'count' => (int) ($this->reviews_count ?? 0)];
+        }
+
+        $approved = $this->reviews()->where('is_approved', true);
+
+        return ['average' => round((float) (clone $approved)->avg('rating'), 1), 'count' => (clone $approved)->count()];
+    }
+
+    /**
      * @return HasMany<ProductImage, $this>
      */
     public function images(): HasMany
@@ -175,17 +211,73 @@ class Product extends Model
      */
     public function savedAmount(): float
     {
-        return $this->compare_price && (float) $this->compare_price > $this->price()
-            ? round((float) $this->compare_price - $this->price(), 2)
-            : 0.0;
+        $old = $this->oldPrice();
+
+        return $old ? round($old - $this->price(), 2) : 0.0;
     }
 
     /**
-     * Price the customer pays: the online price if set, else the shop price.
+     * Normal price: the online price if set, else the shop price.
+     */
+    public function regularPrice(): float
+    {
+        return (float) ($this->online_price ?? $this->shop_price);
+    }
+
+    /**
+     * Is the flash sale price running right now?
+     */
+    public function isOnSale(): bool
+    {
+        return $this->sale_price !== null
+            && (float) $this->sale_price < $this->regularPrice()
+            && (! $this->sale_starts_at || $this->sale_starts_at->lte(now()))
+            && (! $this->sale_ends_at || $this->sale_ends_at->gt(now()));
+    }
+
+    /**
+     * Price the customer pays: the flash sale price while it runs, else the normal price.
      */
     public function price(): float
     {
-        return (float) ($this->online_price ?? $this->shop_price);
+        return $this->isOnSale() ? (float) $this->sale_price : $this->regularPrice();
+    }
+
+    /**
+     * Crossed-out price shown next to the price, or null when there is none.
+     */
+    public function oldPrice(): ?float
+    {
+        $old = max((float) $this->compare_price, $this->isOnSale() ? $this->regularPrice() : 0);
+
+        return $old > $this->price() ? $old : null;
+    }
+
+    /**
+     * SQL for the price a customer pays now (for sorting and price filters).
+     */
+    public static function priceSql(): string
+    {
+        $now = now()->toDateTimeString();
+        $regular = 'COALESCE(online_price, shop_price)';
+
+        return "(CASE WHEN sale_price IS NOT NULL AND sale_price < {$regular}"
+            ." AND (sale_starts_at IS NULL OR sale_starts_at <= '{$now}')"
+            ." AND (sale_ends_at IS NULL OR sale_ends_at > '{$now}')"
+            ." THEN sale_price ELSE {$regular} END)";
+    }
+
+    /**
+     * Products whose flash sale is running now.
+     *
+     * @param  Builder<Product>  $query
+     */
+    public function scopeOnSaleNow(Builder $query): void
+    {
+        $query->whereNotNull('sale_price')
+            ->whereRaw('sale_price < COALESCE(online_price, shop_price)')
+            ->where(fn (Builder $q) => $q->whereNull('sale_starts_at')->orWhere('sale_starts_at', '<=', now()))
+            ->where(fn (Builder $q) => $q->whereNull('sale_ends_at')->orWhere('sale_ends_at', '>', now()));
     }
 
     public function inStock(): bool

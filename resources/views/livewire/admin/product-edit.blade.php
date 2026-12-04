@@ -106,6 +106,29 @@
                         @error('compare_price')<p class="error">{{ $message }}</p>@enderror
                     </label>
                 </div>
+                <div class="card-head" style="border-top:1px solid var(--line)">
+                    <h2 class="card-title">⚡ {{ __('Flash sale') }}</h2>
+                    @if ($p->isOnSale())<span class="badge badge-green">{{ __('Running now') }}</span>@endif
+                </div>
+                <div class="card-body form-grid cols-2">
+                    <label class="field span-2">
+                        <span class="label">{{ __('Flash sale price') }} (৳)</span>
+                        <input type="number" step="0.01" min="0" wire:model="sale_price" class="input @error('sale_price') is-invalid @enderror" style="max-width:220px">
+                        <p class="hint">{{ __('Empty = no flash sale. While it runs, this price is used and a countdown shows.') }}</p>
+                        @error('sale_price')<p class="error">{{ $message }}</p>@enderror
+                    </label>
+                    <label class="field">
+                        <span class="label">{{ __('Sale starts') }}</span>
+                        <input type="datetime-local" wire:model="sale_starts_at" class="input">
+                        <p class="hint">{{ __('Empty = starts now.') }}</p>
+                    </label>
+                    <label class="field">
+                        <span class="label">{{ __('Sale ends') }}</span>
+                        <input type="datetime-local" wire:model="sale_ends_at" class="input @error('sale_ends_at') is-invalid @enderror">
+                        <p class="hint">{{ __('Set an end time to show the countdown timer.') }}</p>
+                        @error('sale_ends_at')<p class="error">{{ $message }}</p>@enderror
+                    </label>
+                </div>
                 <div class="card-head" style="border-top:1px solid var(--line)"><h2 class="card-title">{{ __('Show on website') }}</h2></div>
                 <div class="card-body stack">
                     <label class="check"><input type="checkbox" wire:model="is_visible"> {{ __('Show this product on the website') }}</label>

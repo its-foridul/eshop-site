@@ -3,6 +3,7 @@
 namespace App\Livewire\Store;
 
 use App\Services\Cart;
+use App\Services\CartPricing;
 use App\Services\CatalogSync;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -37,14 +38,16 @@ class CartPage extends Component
         $this->dispatch('cart-updated');
     }
 
-    public function render(Cart $cart): View
+    public function render(Cart $cart, CartPricing $pricing): View
     {
         $lines = $cart->lines();
         $problems = $lines->filter(fn ($line) => $line['quantity'] > $line['product']->maxQuantity());
+        $quote = $pricing->quote($lines);
 
         return view('livewire.store.cart-page', [
             'lines' => $lines,
-            'subtotal' => round($lines->sum('total'), 2),
+            'quote' => $quote,
+            'subtotal' => $quote['subtotal'],
             'hasProblems' => $problems->isNotEmpty(),
         ])->title(__('Cart'));
     }

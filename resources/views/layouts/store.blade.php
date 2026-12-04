@@ -58,6 +58,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
     <script src="{{ asset('js/gallery.js') }}?v={{ filemtime(public_path('js/gallery.js')) }}"></script>
+    <script src="{{ asset('js/store.js') }}?v={{ filemtime(public_path('js/store.js')) }}"></script>
     <style>:root { --header-bg: {{ $headerColor }}; --accent: {{ $accentColor }}; --accent-dark: {{ $accentColor }}; }</style>
 </head>
 <body class="store" x-data="{ drawer: false, search: false, scrolled: false }" x-on:keydown.escape.window="drawer = false" x-on:scroll.window.throttle.100ms="scrolled = window.scrollY > 80">

@@ -104,6 +104,50 @@
                     </div>
                     @break
 
+                @case (HomeSectionType::FlashSale)
+                    @php
+                        $firstEnd = $items->pluck('sale_ends_at')->filter()->sort()->first();
+                    @endphp
+                    <div class="flash-head">
+                        <h2>⚡ {{ $section->heading() }}</h2>
+                        @if ($firstEnd)
+                            <div class="flash-timer" x-data="countdown(@js($firstEnd->toIso8601String()))" x-show="! over">
+                                <span class="muted small">{{ __('Ends in') }}</span>
+                                <span class="flash-clock"><template x-if="days > 0"><b x-text="days + 'd'"></b></template> <b x-text="left"></b></span>
+                            </div>
+                        @endif
+                        <a href="{{ route('shop', ['sale' => 1]) }}" class="see-all">{{ __('See all') }} →</a>
+                    </div>
+                    <div class="grid-products cols-5 flash-grid">
+                        @foreach ($items as $product)
+                            @include('partials.product-card', ['product' => $product])
+                        @endforeach
+                    </div>
+                    @break
+
+                @case (HomeSectionType::Testimonials)
+                    <div class="s-title">
+                        <h2>{{ $section->heading() }}</h2>
+                        <p>{{ __('Real words from our customers') }}</p>
+                    </div>
+                    <div class="testimonials">
+                        @foreach ($items as $quote)
+                            <figure class="testimonial">
+                                @include('partials.stars', ['value' => $quote->rating])
+                                <blockquote>“{{ $quote->text }}”</blockquote>
+                                <figcaption>
+                                    @if ($quote->photoUrl())
+                                        <img src="{{ $quote->photoUrl() }}" alt="" loading="lazy">
+                                    @else
+                                        <span class="t-avatar">{{ mb_strtoupper(mb_substr($quote->name, 0, 1)) }}</span>
+                                    @endif
+                                    <span><b>{{ $quote->name }}</b>@if ($quote->place)<span class="muted small" style="display:block">{{ $quote->place }}</span>@endif</span>
+                                </figcaption>
+                            </figure>
+                        @endforeach
+                    </div>
+                    @break
+
                 @case (HomeSectionType::Brands)
                     <div class="s-title">
                         <h2>{{ $section->heading() }}</h2>

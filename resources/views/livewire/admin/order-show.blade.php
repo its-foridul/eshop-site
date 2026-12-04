@@ -93,6 +93,7 @@
                 <div class="card-body" style="border-top:1px solid var(--line)">
                     <div class="sum-row"><span>{{ __('Subtotal') }}</span><span>{{ money($o->subtotal) }}</span></div>
                     <div class="sum-row"><span>{{ __('Delivery charge') }}</span><span>{{ money($o->delivery_charge) }}</span></div>
+                    @if ((float) $o->discount > 0)<div class="sum-row discount-row"><span>{{ __('Discount') }}@if ($o->discount_note)<br><span class="tiny muted">{{ $o->discount_note }}</span>@endif</span><span>−{{ money($o->discount) }}</span></div>@endif
                     <div class="sum-row sum-total"><span>{{ __('Total') }}</span><span>{{ money($o->total) }}</span></div>
                 </div>
             </section>

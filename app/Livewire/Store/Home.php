@@ -9,6 +9,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\HomeSection;
 use App\Models\Product;
+use App\Models\Testimonial;
 use App\Services\RecentlyViewed;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,7 +53,9 @@ class Home extends Component
      */
     private function itemsFor(HomeSection $section): Collection
     {
-        $products = fn (): Builder => Product::query()->onSite()->with('mainImage');
+        $products = fn (): Builder => Product::query()->onSite()->with('mainImage')
+            ->withAvg(['reviews' => fn ($query) => $query->where('is_approved', true)], 'rating')
+            ->withCount(['reviews' => fn ($query) => $query->where('is_approved', true)]);
 
         return match ($section->type) {
             HomeSectionType::PromoBanners => Banner::query()->showing(BannerPosition::Promo)->take(max(1, $section->item_limit))->get(),
@@ -64,8 +67,9 @@ class Home extends Component
                 : collect(),
             HomeSectionType::Brands => Brand::forHome($section->item_limit),
             HomeSectionType::RecentlyViewed => app(RecentlyViewed::class)->products($section->item_limit),
-            // Filled in the next step (sale prices and customer reviews).
-            HomeSectionType::FlashSale, HomeSectionType::Testimonials => collect(),
+            // Running flash sales, the ones ending soonest first.
+            HomeSectionType::FlashSale => $products()->onSaleNow()->orderByRaw('sale_ends_at IS NULL')->orderBy('sale_ends_at')->take($section->item_limit)->get(),
+            HomeSectionType::Testimonials => Testimonial::query()->where('is_active', true)->orderBy('sort_order')->latest('id')->take($section->item_limit)->get(),
         };
     }
 }

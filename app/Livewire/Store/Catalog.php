@@ -46,6 +46,10 @@ class Catalog extends Component
     #[Url(except: '')]
     public string $brand = '';
 
+    /** Only products on flash sale now. */
+    #[Url(except: false)]
+    public bool $sale = false;
+
     public function mount(?Category $category = null): void
     {
         abort_if($category && ! $category->is_visible, 404);
@@ -55,14 +59,14 @@ class Catalog extends Component
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'sort', 'inStock', 'minPrice', 'maxPrice', 'perPage', 'model', 'brand'], true)) {
+        if (in_array($property, ['search', 'sort', 'inStock', 'minPrice', 'maxPrice', 'perPage', 'model', 'brand', 'sale'], true)) {
             $this->resetPage();
         }
     }
 
     public function clearFilters(): void
     {
-        $this->reset('inStock', 'minPrice', 'maxPrice', 'model', 'brand');
+        $this->reset('inStock', 'minPrice', 'maxPrice', 'model', 'brand', 'sale');
         $this->resetPage();
     }
 
@@ -71,11 +75,14 @@ class Catalog extends Component
         $search = trim($this->search);
         $model = trim($this->model);
         $brand = $this->brand !== '' ? Brand::query()->where('slug', $this->brand)->first() : null;
-        $price = 'COALESCE(online_price, shop_price)';
+        $price = Product::priceSql();
 
         $products = Product::query()
             ->onSite()
             ->with('mainImage')
+            ->withAvg(['reviews' => fn ($query) => $query->where('is_approved', true)], 'rating')
+            ->withCount(['reviews' => fn ($query) => $query->where('is_approved', true)])
+            ->when($this->sale, fn ($query) => $query->onSaleNow())
             ->when($this->category, fn ($query) => $query->inCategory($this->category))
             ->when($model !== '', fn ($query) => $query->fitsModel($model))
             ->when($brand, fn ($query) => $query->where('brand', $brand->name))
@@ -102,6 +109,7 @@ class Catalog extends Component
 
         $heading = match (true) {
             $model !== '' => __('For :model', ['model' => $model]),
+            $this->sale => __('Flash sale'),
             $search !== '' => __('Results for “:q”', ['q' => $search]),
             $this->category !== null => $this->category->label(),
             $brand !== null => $brand->name,

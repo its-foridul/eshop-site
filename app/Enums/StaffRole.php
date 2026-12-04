@@ -14,7 +14,7 @@ enum StaffRole: string
      * Areas of the admin panel that can be given to a staff member.
      * "staff" (managing logins) is never given: only the owner has it.
      */
-    public const AREAS = ['orders', 'products', 'categories', 'design', 'settings', 'sales'];
+    public const AREAS = ['orders', 'products', 'categories', 'design', 'marketing', 'settings', 'sales'];
 
     /**
      * Ready-made sets of ticks.
@@ -23,7 +23,7 @@ enum StaffRole: string
      */
     public const PRESETS = [
         'order_staff' => ['orders'],
-        'product_staff' => ['products', 'categories', 'design', 'orders'],
+        'product_staff' => ['products', 'categories', 'design', 'marketing', 'orders'],
     ];
 
     public function label(): string
@@ -52,7 +52,7 @@ enum StaffRole: string
             return 'admin.dashboard';
         }
 
-        foreach (['orders' => 'admin.orders', 'products' => 'admin.products', 'categories' => 'admin.categories', 'design' => 'admin.design', 'settings' => 'admin.settings'] as $area => $route) {
+        foreach (['orders' => 'admin.orders', 'products' => 'admin.products', 'marketing' => 'admin.offers', 'categories' => 'admin.categories', 'design' => 'admin.design', 'settings' => 'admin.settings'] as $area => $route) {
             if (in_array($area, $areas, true)) {
                 return $route;
             }

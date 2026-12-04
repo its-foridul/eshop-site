@@ -59,6 +59,7 @@ return [
 
         // Products
         'show_out_of_stock' => true,
+        'reviews_auto_publish' => false,
         'low_stock_hint' => 5,
     ],
 

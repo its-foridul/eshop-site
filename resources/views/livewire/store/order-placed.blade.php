@@ -20,6 +20,7 @@
                 </div>
             @endforeach
             <div class="sum-row small"><span>{{ __('Delivery charge') }}</span><span>{{ money($order->delivery_charge) }}</span></div>
+            @if ((float) $order->discount > 0)<div class="sum-row discount-row"><span>{{ __('Discount') }}@if ($order->coupon_code)<span> · {{ $order->coupon_code }}</span>@endif</span><span>−{{ money($order->discount) }}</span></div>@endif
             <div class="sum-row sum-total"><span>{{ __('Total') }}</span><span>{{ money($order->total) }}</span></div>
             <p class="muted small mt-2">{{ $order->delivery_method->label() }} · {{ $order->payment_method->label() }}</p>
         </div>

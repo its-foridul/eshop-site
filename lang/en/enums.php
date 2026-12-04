@@ -45,6 +45,7 @@ return [
         'design' => 'Arrange website',
         'settings' => 'Settings',
         'sales' => 'Sales figures',
+        'marketing' => 'Offers & reviews',
     ],
     'area_hint' => [
         'orders' => 'See orders, change status (confirm, pack, courier, delivered, cancel), check bKash/Nagad payments.',
@@ -53,5 +54,6 @@ return [
         'design' => 'Banners, home page sections, notice line and colours.',
         'settings' => 'Shop info, logo, payment numbers, delivery charges.',
         'sales' => 'See money totals (sold today / this month) on the dashboard.',
+        'marketing' => 'Coupons, buy-together offers, approving reviews and customer quotes.',
     ],
 ];

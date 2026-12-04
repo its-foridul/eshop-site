@@ -6,6 +6,8 @@ use App\Enums\DeliveryMethod;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Exceptions\ShopApiException;
+use App\Models\CheckoutDraft;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
@@ -21,28 +23,19 @@ class OrderService
         private Cart $cart,
         private CatalogSync $sync,
         private ShopApi $api,
-        private Settings $settings,
+        private CartPricing $pricing,
     ) {}
 
     public function deliveryCharge(DeliveryMethod $method, ?string $area, float $subtotal): float
     {
-        if ($method === DeliveryMethod::Pickup) {
-            return 0.0;
-        }
-
-        $freeOver = (float) $this->settings->get('free_delivery_over');
-
-        if ($freeOver > 0 && $subtotal >= $freeOver) {
-            return 0.0;
-        }
-
-        return (float) $this->settings->get($area === 'outside' ? 'delivery_charge_outside' : 'delivery_charge_inside');
+        return $this->pricing->deliveryCharge($method, $area, $subtotal);
     }
 
     /**
      * Turn the cart into an order. Stock is checked again with the shop first.
+     * Buy-together offers and a valid coupon are taken off the products total.
      *
-     * @param  array{customer_name: string, phone: string, address?: string|null, delivery_method: string, delivery_area?: string|null, payment_method: string, transaction_ref?: string|null, payer_number?: string|null, customer_note?: string|null}  $data
+     * @param  array{customer_name: string, phone: string, address?: string|null, delivery_method: string, delivery_area?: string|null, payment_method: string, transaction_ref?: string|null, payer_number?: string|null, customer_note?: string|null, coupon_code?: string|null}  $data
      */
     public function place(array $data): Order
     {
@@ -73,14 +66,25 @@ class OrderService
 
         $delivery = DeliveryMethod::from($data['delivery_method']);
         $payment = PaymentMethod::from($data['payment_method']);
-        $subtotal = round($lines->sum('total'), 2);
-        $deliveryCharge = $this->deliveryCharge($delivery, $data['delivery_area'] ?? null, $subtotal);
+        $phone = $this->normalizePhone($data['phone']);
+        $quote = $this->pricing->quote($lines, $data['coupon_code'] ?? null, $phone, $delivery, $data['delivery_area'] ?? null);
 
-        $order = DB::transaction(function () use ($data, $lines, $delivery, $payment, $subtotal, $deliveryCharge): Order {
+        if ($quote['coupon_problem']) {
+            throw ValidationException::withMessages(['coupon_code' => $quote['coupon_problem']]);
+        }
+
+        $discountNote = collect($quote['bundles'])
+            ->map(fn (array $offer) => __('Offer: :name', ['name' => $offer['bundle']->label()]).' (-'.money($offer['discount']).')')
+            ->when($quote['coupon'], fn ($notes) => $notes->push(__('Coupon :code', ['code' => $quote['coupon']->code]).' (-'.money($quote['coupon_discount']).')'))
+            ->implode(', ');
+
+        $order = DB::transaction(function () use ($data, $lines, $delivery, $payment, $phone, $quote, $discountNote): Order {
+            $subtotal = $quote['subtotal'];
+            $deliveryCharge = $quote['delivery_charge'];
             $order = Order::query()->create([
                 'status' => OrderStatus::Pending,
                 'customer_name' => trim($data['customer_name']),
-                'phone' => $this->normalizePhone($data['phone']),
+                'phone' => $phone,
                 'address' => $delivery === DeliveryMethod::Delivery ? trim((string) ($data['address'] ?? '')) : null,
                 'delivery_method' => $delivery,
                 'delivery_area' => $delivery === DeliveryMethod::Delivery ? ($data['delivery_area'] ?? 'inside') : null,
@@ -89,9 +93,14 @@ class OrderService
                 'payer_number' => $payment->isMobile() ? $this->normalizePhone((string) ($data['payer_number'] ?? '')) ?: null : null,
                 'subtotal' => $subtotal,
                 'delivery_charge' => $deliveryCharge,
-                'total' => round($subtotal + $deliveryCharge, 2),
+                'coupon_code' => $quote['coupon']?->code,
+                'discount' => $quote['discount'],
+                'discount_note' => $discountNote !== '' ? mb_substr($discountNote, 0, 255) : null,
+                'total' => $quote['total'],
                 'customer_note' => $data['customer_note'] ?? null,
             ]);
+
+            $quote['coupon']?->increment('used_count');
 
             $order->update(['order_no' => config('shop.order_prefix').str_pad((string) $order->id, 6, '0', STR_PAD_LEFT)]);
 
@@ -110,6 +119,9 @@ class OrderService
         });
 
         $this->cart->clear();
+
+        // The customer finished: their unfinished-checkout record now points to the order.
+        CheckoutDraft::query()->where('session_id', session()->getId())->update(['order_id' => $order->id]);
 
         return $order;
     }
@@ -143,6 +155,11 @@ class OrderService
         ], fn ($value) => $value !== null));
 
         $this->log($order, $to->value, $to === OrderStatus::Cancelled ? $reason : null);
+
+        // A cancelled order gives its coupon use back.
+        if ($to === OrderStatus::Cancelled && $order->coupon_code) {
+            Coupon::query()->where('code', $order->coupon_code)->where('used_count', '>', 0)->decrement('used_count');
+        }
 
         if ($to === OrderStatus::Delivered) {
             $this->sendToShop($order);

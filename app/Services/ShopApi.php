@@ -97,9 +97,10 @@ class ShopApi
                 'unit_price' => (float) $item->unit_price,
             ])->all(),
             'delivery_charge' => (float) $order->delivery_charge,
+            'discount' => (float) $order->discount,
             'payment_method' => $order->payment_method->shopKey(),
             'transaction_ref' => $order->transaction_ref,
-            'note' => $order->isPickup() ? 'Pickup' : 'Home delivery',
+            'note' => trim(($order->isPickup() ? 'Pickup' : 'Home delivery').($order->discount_note ? ' · '.$order->discount_note : '')),
         ]))->json();
     }
 
