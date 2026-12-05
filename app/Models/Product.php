@@ -11,12 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
  * A shop product picked for the website.
  */
-#[Fillable(['shop_product_id', 'site_category_id', 'slug', 'sku', 'shop_name', 'name', 'name_bn', 'description', 'description_bn', 'category_id', 'category_name', 'category_name_bn', 'brand', 'compatible_models', 'extra_models', 'warranty_days', 'unit', 'shop_price', 'online_price', 'compare_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'stock', 'shop_image_url', 'is_visible', 'is_featured', 'in_shop', 'sort_order', 'synced_at'])]
+#[Fillable(['shop_product_id', 'site_category_id', 'slug', 'sku', 'shop_name', 'name', 'name_bn', 'description', 'description_bn', 'category_id', 'category_name', 'category_name_bn', 'brand', 'compatible_models', 'extra_models', 'option_names', 'warranty_days', 'unit', 'shop_price', 'online_price', 'compare_price', 'sale_price', 'sale_starts_at', 'sale_ends_at', 'stock', 'shop_stock', 'shop_image_url', 'is_visible', 'is_featured', 'in_shop', 'sort_order', 'synced_at'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -32,12 +33,88 @@ class Product extends Model
             'sale_starts_at' => 'datetime',
             'sale_ends_at' => 'datetime',
             'stock' => 'decimal:3',
+            'shop_stock' => 'decimal:3',
+            'option_names' => 'array',
             'warranty_days' => 'integer',
             'is_visible' => 'boolean',
             'is_featured' => 'boolean',
             'in_shop' => 'boolean',
             'synced_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Without choices, the website sells exactly the shop's stock.
+        static::saving(function (Product $product) {
+            if ($product->optionNames() === []) {
+                $product->shop_stock = $product->stock;
+            }
+        });
+    }
+
+    /**
+     * Names of the choices, e.g. ["Colour", "RAM/Storage"]; empty when the product has none.
+     *
+     * @return list<string>
+     */
+    public function optionNames(): array
+    {
+        return array_values(array_filter(array_map('trim', (array) $this->option_names), fn ($name) => $name !== ''));
+    }
+
+    /**
+     * Does the customer have to pick a choice (colour, storage, …)?
+     */
+    public function hasVariants(): bool
+    {
+        return $this->optionNames() !== [];
+    }
+
+    /**
+     * @return HasMany<ProductVariant, $this>
+     */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Choices customers can pick, with this product set on each (no extra queries).
+     *
+     * @return Collection<int, ProductVariant>
+     */
+    public function activeVariants(): Collection
+    {
+        return $this->variants->where('is_active', true)->each->setRelation('product', $this)->values();
+    }
+
+    /**
+     * The choice shown first: the first one in stock, else the first one.
+     */
+    public function defaultVariant(): ?ProductVariant
+    {
+        $variants = $this->activeVariants();
+
+        return $variants->first(fn (ProductVariant $variant) => $variant->inStock()) ?? $variants->first();
+    }
+
+    /**
+     * What the website can sell: the shop stock, or all choices together.
+     * Choices that share the main shop product count its stock once.
+     */
+    public function recalculateStock(): void
+    {
+        if (! $this->hasVariants()) {
+            $this->stock = $this->shop_stock;
+        } else {
+            $this->load('variants');
+            $this->stock = $this->activeVariants()
+                ->unique(fn (ProductVariant $variant) => $variant->shopProductId())
+                ->sum(fn (ProductVariant $variant) => max(0, $variant->available()));
+        }
+
+        $this->saveQuietly();
     }
 
     /**

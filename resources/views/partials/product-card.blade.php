@@ -33,7 +33,11 @@
                 @if ($saved > 0)<span class="old">{{ money($product->oldPrice()) }}</span>@endif
                 <span class="now">{{ money($product->price()) }}</span>
             </div>
-            @if ($product->inStock())
+            @if ($product->inStock() && $product->hasVariants())
+                <div class="p-btns">
+                    <a href="{{ route('product', $product) }}" class="p-buy" style="text-align:center">{{ __('Choose options') }}</a>
+                </div>
+            @elseif ($product->inStock())
                 <div class="p-btns">
                     <button type="button" class="p-cart" wire:click="addToCart({{ $product->id }})" wire:loading.attr="disabled" wire:target="addToCart({{ $product->id }})" title="{{ __('Add to cart') }}" aria-label="{{ __('Add to cart') }}">
                         <x-icon name="cart" class="icon-sm" />

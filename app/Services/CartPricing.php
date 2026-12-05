@@ -94,7 +94,8 @@ class CartPricing
      */
     private function bundles(Collection $lines): array
     {
-        $left = $lines->mapWithKeys(fn (array $line) => [$line['product']->id => $line['quantity']])->all();
+        // Different choices of one product count together.
+        $left = $lines->groupBy(fn (array $line) => $line['product']->id)->map(fn ($group) => (int) $group->sum('quantity'))->all();
 
         if (count($left) < 2) {
             return [[], 0.0];

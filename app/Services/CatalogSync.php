@@ -6,6 +6,7 @@ use App\Exceptions\ShopApiException;
 use App\Models\Brand;
 use App\Models\Product;
 use App\Models\StockAlert;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
@@ -58,20 +59,31 @@ class CatalogSync
             return 0;
         }
 
-        $rows = $this->api->lookup($products->pluck('shop_product_id')->map(fn ($id) => (int) $id)->all());
+        (new EloquentCollection($products->all()))->loadMissing('variants');
+
+        $ids = $products->pluck('shop_product_id')
+            ->merge($products->flatMap(fn (Product $product) => $product->variants->pluck('shop_product_id')))
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $rows = $this->api->lookup($ids);
 
         foreach ($products as $product) {
             $row = $rows[(int) $product->shop_product_id] ?? null;
 
             if ($row === null) {
                 // Deleted or switched off in the shop: hide from the website.
-                $product->update(['in_shop' => false, 'stock' => 0, 'synced_at' => now()]);
+                $product->update(['in_shop' => false, 'stock' => 0, 'shop_stock' => 0, 'synced_at' => now()]);
 
                 continue;
             }
 
             $wasOut = ! $product->inStock();
             $product->update($this->shopFields($row));
+            $this->refreshVariants($product, $rows);
 
             // Came back in stock: tell the people who asked (SMS if switched on, else staff calls them).
             if ($wasOut && $product->inStock()) {
@@ -82,6 +94,31 @@ class CatalogSync
         Brand::syncFromProducts();
 
         return $products->count();
+    }
+
+    /**
+     * Stock and price of choices linked to their own shop product, then the product's total stock.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function refreshVariants(Product $product, array $rows): void
+    {
+        if ($product->variants->isEmpty()) {
+            return;
+        }
+
+        foreach ($product->variants as $variant) {
+            if (! $variant->shop_product_id) {
+                continue;
+            }
+
+            $row = $rows[(int) $variant->shop_product_id] ?? null;
+            $variant->update($row === null
+                ? ['stock' => 0]
+                : ['shop_name' => (string) $row['name'], 'shop_price' => (float) ($row['price'] ?? 0), 'stock' => max(0, (float) ($row['stock'] ?? 0))]);
+        }
+
+        $product->recalculateStock();
     }
 
     private function backInStock(Product $product): void
@@ -134,6 +171,7 @@ class CatalogSync
             'unit' => $row['unit'] ?? null,
             'shop_price' => (float) ($row['price'] ?? 0),
             'stock' => max(0, (float) ($row['stock'] ?? 0)),
+            'shop_stock' => max(0, (float) ($row['stock'] ?? 0)),
             'shop_image_url' => $row['image_url'] ?? null,
             'in_shop' => true,
             'synced_at' => now(),

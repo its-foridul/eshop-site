@@ -92,19 +92,19 @@ class Checkout extends Component
     /**
      * Change the quantity of a cart line from the checkout summary (kept within stock).
      */
-    public function setQuantity(int $productId, int $quantity, Cart $cart): void
+    public function setQuantity(string $key, int $quantity, Cart $cart): void
     {
-        $line = $cart->lines()->firstWhere('product.id', $productId);
+        $line = $cart->lines()->firstWhere('key', $key);
 
         if ($line) {
-            $cart->set($productId, max(1, min($quantity, max(1, $line['product']->maxQuantity()))));
+            $cart->set($key, max(1, min($quantity, max(1, $line['max']))));
             $this->dispatch('cart-updated');
         }
     }
 
-    public function remove(int $productId, Cart $cart): void
+    public function remove(string $key, Cart $cart): void
     {
-        $cart->remove($productId);
+        $cart->remove($key);
         $this->dispatch('cart-updated');
 
         if ($cart->isEmpty()) {
@@ -170,7 +170,7 @@ class Checkout extends Component
             'address' => mb_substr(trim($this->address), 0, 255) ?: null,
             'items' => $lines->map(fn (array $line) => [
                 'product_id' => $line['product']->id,
-                'name' => $line['product']->displayName(),
+                'name' => $line['name'],
                 'quantity' => $line['quantity'],
                 'price' => $line['price'],
             ])->values()->all(),

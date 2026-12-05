@@ -143,6 +143,8 @@
                     <button type="submit" class="btn btn-lg" wire:loading.attr="disabled" wire:target="save"><x-icon name="check" class="icon-sm" /> {{ __('Save') }}</button>
                 </div>
             </form>
+
+            <livewire:admin.product-variants :product="$p" />
         </div>
 
         {{-- Shop data (read-only) --}}
@@ -163,7 +165,10 @@
                         <dt>{{ __('Shop category') }}</dt><dd>{{ $p->shopCategoryLabel() ?: '—' }}</dd>
                         <dt>{{ __('Brand') }}</dt><dd>{{ $p->brand ?: '—' }}</dd>
                         <dt>{{ __('Shop price') }}</dt><dd class="bold">{{ money($p->shop_price) }}</dd>
-                        <dt>{{ __('Stock') }}</dt><dd class="bold {{ $p->inStock() ? '' : 'stock-out' }}">{{ bn_digits((float) $p->stock + 0) }} {{ $p->unit }}</dd>
+                        <dt>{{ __('Stock') }}</dt><dd class="bold {{ (float) $p->shop_stock >= 1 ? '' : 'stock-out' }}">{{ bn_digits((float) $p->shop_stock + 0) }} {{ $p->unit }}</dd>
+                        @if ($p->hasVariants())
+                            <dt>{{ __('All choices') }}</dt><dd class="bold">{{ bn_digits((float) $p->stock + 0) }}</dd>
+                        @endif
                         <dt>{{ __('Warranty') }}</dt><dd>{{ $p->warranty_days ? __(':days days', ['days' => bn_digits($p->warranty_days)]) : '—' }}</dd>
                         <dt>{{ __('Updated') }}</dt><dd class="small">{{ $p->synced_at ? bn_digits($p->synced_at->diffForHumans()) : '—' }}</dd>
                     </dl>

@@ -11,6 +11,7 @@ use App\Models\CheckoutDraft;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -48,7 +49,7 @@ class OrderService
         }
 
         // Fresh stock and price from the shop (keeps the last known data if the shop is offline).
-        $this->sync->refreshQuietly($lines->pluck('product'));
+        $this->sync->refreshQuietly($lines->pluck('product')->unique('id')->values());
         $lines = $this->cart->lines();
 
         if ($lines->isEmpty()) {
@@ -56,13 +57,20 @@ class OrderService
         }
 
         foreach ($lines as $line) {
-            /** @var Product $product */
-            $product = $line['product'];
+            if ($line['quantity'] > $line['max']) {
+                throw ValidationException::withMessages(['cart' => $line['max'] > 0
+                    ? __('Only :qty of “:name” left in stock. Please update your cart.', ['qty' => $line['max'], 'name' => $line['name']])
+                    : __('“:name” is out of stock. Please remove it from your cart.', ['name' => $line['name']])]);
+            }
+        }
 
-            if ($line['quantity'] > $product->maxQuantity()) {
-                throw ValidationException::withMessages(['cart' => $product->maxQuantity() > 0
-                    ? __('Only :qty of “:name” left in stock. Please update your cart.', ['qty' => $product->maxQuantity(), 'name' => $product->displayName()])
-                    : __('“:name” is out of stock. Please remove it from your cart.', ['name' => $product->displayName()])]);
+        // Choices that share one shop product share its stock too.
+        foreach ($lines->groupBy(fn (array $line) => $this->shopProductIdOf($line)) as $group) {
+            $first = $group->first();
+            $available = $first['variant'] ? $first['variant']->maxQuantity() : $first['product']->maxQuantity();
+
+            if ($group->count() > 1 && $group->sum('quantity') > $available) {
+                throw ValidationException::withMessages(['cart' => __('Only :qty of “:name” left in stock. Please update your cart.', ['qty' => $available, 'name' => $first['product']->displayName()])]);
             }
         }
 
@@ -113,8 +121,10 @@ class OrderService
             foreach ($lines as $line) {
                 $order->items()->create([
                     'product_id' => $line['product']->id,
-                    'shop_product_id' => $line['product']->shop_product_id,
-                    'name' => $line['product']->displayName(),
+                    'variant_id' => $line['variant']?->id,
+                    'shop_product_id' => $this->shopProductIdOf($line),
+                    'name' => $line['name'],
+                    'variant_label' => $line['variant']?->label(),
                     'unit_price' => $line['price'],
                     'quantity' => $line['quantity'],
                     'line_total' => $line['total'],
@@ -235,6 +245,16 @@ class OrderService
     /**
      * 8801712345678 / +880 1712-345678 → 01712345678
      */
+    /**
+     * The shop software product a cart line is sold from.
+     *
+     * @param  array{product: Product, variant: ProductVariant|null}  $line
+     */
+    private function shopProductIdOf(array $line): int
+    {
+        return $line['variant'] ? $line['variant']->shopProductId() : (int) $line['product']->shop_product_id;
+    }
+
     public function normalizePhone(string $phone): string
     {
         $digits = preg_replace('/\D+/', '', $phone) ?? '';

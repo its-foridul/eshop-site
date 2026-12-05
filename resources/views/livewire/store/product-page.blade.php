@@ -1,7 +1,8 @@
 @php
     $p = $product;
     $low = (int) settings()->get('low_stock_hint');
-    $saved = $p->savedAmount();
+    $saved = $oldPrice ? round($oldPrice - $price, 2) : 0;
+    $inStock = $available >= 1;
     $phone = settings()->get('phone');
     $specs = array_filter([
         __('Category') => $p->categoryLabel(),
@@ -28,6 +29,7 @@
         <div class="product-layout" style="margin-top:0">
             {{-- Gallery. Click the photo to open it big; zoom and drag inside (public/js/gallery.js). --}}
             <div x-data="gallery({{ $images->count() }})"
+                x-on:variant-photo.window="active = $event.detail.index"
                 x-on:keydown.escape.window="open && close()"
                 x-on:keydown.arrow-right.window="open && go(active + 1)"
                 x-on:keydown.arrow-left.window="open && go(active - 1)">
@@ -93,7 +95,7 @@
 
                 <div class="key-info">
                     <span>{{ __('Status') }}:
-                        @if ($p->inStock())
+                        @if ($inStock)
                             <b class="stock-ok">{{ __('In stock') }}</b>
                         @else
                             <b class="stock-out">{{ __('Out of stock') }}</b>
@@ -111,16 +113,37 @@
                         </div>
                     @endif
                     <div class="row wrap" style="align-items:baseline">
-                        <span class="product-price" style="color:var(--price)">{{ money($p->price()) }}</span>
+                        <span class="product-price" style="color:var(--price)">{{ money($price) }}</span>
                         @if ($saved > 0)
-                            <span class="price-old" style="font-size:17px">{{ money($p->oldPrice()) }}</span>
+                            <span class="price-old" style="font-size:17px">{{ money($oldPrice) }}</span>
                             <span class="p-save">{{ __('Save :amount', ['amount' => money($saved)]) }}</span>
                         @endif
                     </div>
-                    @if ($p->inStock() && $low > 0 && $p->maxQuantity() <= $low)
-                        <p class="stock-low mt-1">{{ __('Only :qty left', ['qty' => bn_digits($p->maxQuantity())]) }}</p>
+                    @if ($inStock && $low > 0 && $available <= $low)
+                        <p class="stock-low mt-1">{{ __('Only :qty left', ['qty' => bn_digits($available)]) }}</p>
                     @endif
                 </div>
+
+                {{-- Choices: colour, RAM/storage… --}}
+                @if ($options)
+                    <div class="variant-picker">
+                        @foreach ($options as $i => $option)
+                            <div class="vp-group" wire:key="opt-{{ $i }}">
+                                <p class="vp-name">{{ $option['name'] }}: <b>{{ $choice[$i] ?? '' }}</b></p>
+                                <div class="vp-values">
+                                    @foreach ($option['values'] as $j => $value)
+                                        <button type="button" wire:click="choose({{ $i }}, {{ $j }})" wire:loading.attr="disabled" wire:target="choose"
+                                            class="vp-btn {{ $value['selected'] ? 'is-on' : '' }} {{ $value['available'] ? '' : 'is-out' }}"
+                                            aria-pressed="{{ $value['selected'] ? 'true' : 'false' }}" title="{{ $value['available'] ? $value['value'] : $value['value'].' · '.__('Out of stock') }}">
+                                            @if ($value['swatch'])<span class="vp-swatch" style="background: {{ $value['swatch'] }}"></span>@endif
+                                            {{ $value['value'] }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
 
                 @if ($p->fitsModels())
                     <div class="fits mt-3">
@@ -131,12 +154,12 @@
                     </div>
                 @endif
 
-                @if ($p->inStock())
+                @if ($inStock)
                     <div class="product-actions">
                         <div class="qty">
                             <button type="button" wire:click="changeQuantity(-1)" @disabled($quantity <= 1) aria-label="{{ __('Less') }}">−</button>
-                            <input type="number" wire:model.blur="quantity" min="1" max="{{ $p->maxQuantity() }}" aria-label="{{ __('Quantity') }}">
-                            <button type="button" wire:click="changeQuantity(1)" @disabled($quantity >= $p->maxQuantity()) aria-label="{{ __('More') }}">+</button>
+                            <input type="number" wire:model.blur="quantity" min="1" max="{{ $available }}" aria-label="{{ __('Quantity') }}">
+                            <button type="button" wire:click="changeQuantity(1)" @disabled($quantity >= $available) aria-label="{{ __('More') }}">+</button>
                         </div>
                         <button type="button" class="btn btn-accent" wire:click="buyThis" wire:loading.attr="disabled">{{ __('Buy now') }}</button>
                         <button type="button" class="btn btn-light" style="border-color:var(--accent); color:var(--accent)" wire:click="add" wire:loading.attr="disabled"><x-icon name="cart" class="icon-sm" /> {{ __('Add to cart') }}</button>

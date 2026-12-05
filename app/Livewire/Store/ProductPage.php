@@ -4,6 +4,7 @@ namespace App\Livewire\Store;
 
 use App\Models\Bundle;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\StockAlert;
 use App\Services\Cart;
 use App\Services\CatalogSync;
@@ -23,6 +24,13 @@ class ProductPage extends Component
 
     public int $quantity = 1;
 
+    /**
+     * The chosen value of each option (colour, storage…), in option order.
+     *
+     * @var list<string>
+     */
+    public array $choice = [];
+
     public function mount(Product $product, CatalogSync $sync): void
     {
         abort_unless($product->is_visible && $product->in_shop, 404);
@@ -35,12 +43,110 @@ class ProductPage extends Component
         }
 
         $this->product = $product;
+        $this->choice = array_values((array) $product->defaultVariant()?->values);
         app(RecentlyViewed::class)->add($product);
+    }
+
+    /**
+     * The choice matching the picked values (null for a product without choices).
+     */
+    public function selectedVariant(): ?ProductVariant
+    {
+        if (! $this->product->hasVariants()) {
+            return null;
+        }
+
+        return $this->product->activeVariants()->first(fn (ProductVariant $variant) => array_values((array) $variant->values) === $this->choice);
+    }
+
+    /**
+     * Pick a value of one option. When that combination does not exist, the closest one
+     * with this value is picked (in stock first), so a valid choice is always selected.
+     */
+    public function choose(int $option, int $valueIndex): void
+    {
+        $value = $this->optionValues()[$option][$valueIndex] ?? null;
+
+        if ($value === null) {
+            return;
+        }
+
+        $this->choice[$option] = $value;
+
+        if (! $this->selectedVariant()) {
+            $candidates = $this->product->activeVariants()->filter(fn (ProductVariant $variant) => (($variant->values ?? [])[$option] ?? null) === $value);
+            $pick = $candidates->first(fn (ProductVariant $variant) => $variant->inStock()) ?? $candidates->first();
+            $this->choice = $pick ? array_values((array) $pick->values) : $this->choice;
+        }
+
+        $this->updatedQuantity();
+
+        $photo = $this->selectedVariant()?->product_image_id;
+        $index = $photo ? $this->product->images->search(fn ($image) => $image->id === $photo) : false;
+
+        if ($index !== false) {
+            $this->dispatch('variant-photo', index: $index);
+        }
+    }
+
+    /**
+     * Values of each option, in the order the choices were entered.
+     *
+     * @return list<list<string>>
+     */
+    private function optionValues(): array
+    {
+        $variants = $this->product->activeVariants();
+
+        return collect($this->product->optionNames())
+            ->keys()
+            ->map(fn (int $i) => $variants->map(fn (ProductVariant $variant) => (string) (($variant->values ?? [])[$i] ?? ''))->filter(fn ($value) => $value !== '')->unique()->values()->all())
+            ->all();
+    }
+
+    /**
+     * Option buttons for the page: each value, whether it is picked, in stock with the
+     * other picks, and its colour dot (when every choice with that value has the same one).
+     *
+     * @return list<array{name: string, values: list<array{value: string, selected: bool, available: bool, swatch: string|null}>}>
+     */
+    private function optionButtons(): array
+    {
+        $variants = $this->product->activeVariants();
+        $buttons = [];
+
+        foreach ($this->product->optionNames() as $i => $name) {
+            $values = [];
+
+            foreach ($this->optionValues()[$i] as $value) {
+                $withValue = $variants->filter(fn (ProductVariant $variant) => (($variant->values ?? [])[$i] ?? null) === $value);
+                $wanted = $this->choice;
+                $wanted[$i] = $value;
+                $match = $variants->first(fn (ProductVariant $variant) => array_values((array) $variant->values) === $wanted);
+                $swatches = $withValue->pluck('swatch')->unique();
+
+                $values[] = [
+                    'value' => $value,
+                    'selected' => ($this->choice[$i] ?? null) === $value,
+                    'available' => $match ? $match->inStock() : $withValue->contains(fn (ProductVariant $variant) => $variant->inStock()),
+                    'swatch' => $swatches->count() === 1 ? $swatches->first() : null,
+                ];
+            }
+
+            $buttons[] = ['name' => $name, 'values' => $values];
+        }
+
+        return $buttons;
+    }
+
+    private function maxQuantity(): int
+    {
+        return $this->product->hasVariants() ? (int) $this->selectedVariant()?->maxQuantity() : $this->product->maxQuantity();
     }
 
     public function updatedQuantity(): void
     {
-        $this->quantity = max(1, min(max(1, $this->product->maxQuantity()), (int) $this->quantity));
+        $this->quantity = max(1, min(max(1, $this->maxQuantity()), (int) $this->quantity));
     }
 
     public function changeQuantity(int $by): void
@@ -51,7 +157,7 @@ class ProductPage extends Component
 
     public function add(): void
     {
-        $this->addToCart($this->product->id, max(1, $this->quantity));
+        $this->addToCart($this->product->id, max(1, $this->quantity), $this->selectedVariant()?->id);
     }
 
     /**
@@ -59,7 +165,7 @@ class ProductPage extends Component
      */
     public function buyThis(): void
     {
-        $this->buyNow($this->product->id, max(1, $this->quantity));
+        $this->buyNow($this->product->id, max(1, $this->quantity), $this->selectedVariant()?->id);
     }
 
     /** Mobile number typed for "tell me when it is back". */
@@ -81,8 +187,11 @@ class ProductPage extends Component
         }
 
         foreach ($bundle->products as $product) {
-            if (($cart->raw()[$product->id] ?? 0) < 1) {
-                $cart->add($product, 1);
+            // A product with choices goes in with its first choice in stock.
+            $variant = $product->load('variants')->hasVariants() ? $product->defaultVariant() : null;
+
+            if ($cart->quantityOf($product, $variant) < 1) {
+                $cart->add($product, 1, $variant);
             }
         }
 
@@ -112,6 +221,7 @@ class ProductPage extends Component
     {
         $this->product->load([
             'images',
+            'variants',
             'category.parent',
             'bundles' => fn ($query) => $query->where('is_active', true)->with('products.mainImage'),
             'reviews' => fn ($query) => $query->where('is_approved', true)->latest()->limit(20),
@@ -133,14 +243,22 @@ class ProductPage extends Component
         $url = route('product', $this->product);
         $whatsapp = (string) settings()->get('whatsapp');
 
+        $variant = $this->selectedVariant();
+        $price = $variant ? $variant->price() : $this->product->price();
+
         return view('livewire.store.product-page', [
             'images' => $images->values(),
+            'variant' => $variant,
+            'options' => $this->optionButtons(),
+            'price' => $price,
+            'oldPrice' => $variant ? $variant->oldPrice() : $this->product->oldPrice(),
+            'available' => $this->maxQuantity(),
             'related' => $related,
             'recent' => app(RecentlyViewed::class)->products(10, $this->product->id),
             'bundles' => $this->product->bundles->filter(fn (Bundle $bundle) => $bundle->isAvailable())->values(),
             'rating' => $this->product->ratingSummary(),
             'whatsappLink' => $whatsapp === '' ? null : 'https://wa.me/'.preg_replace('/\D+/', '', str_starts_with($whatsapp, '0') ? '88'.$whatsapp : $whatsapp)
-                .'?text='.rawurlencode(__('I want to order: :name (:price)', ['name' => $this->product->displayName(), 'price' => money($this->product->price())])."\n".$url),
+                .'?text='.rawurlencode(__('I want to order: :name (:price)', ['name' => $variant ? $variant->fullName() : $this->product->displayName(), 'price' => money($price)])."\n".$url),
         ])->title($this->product->displayName())->layoutData([
             'description' => Str::limit(trim((string) $this->product->displayDescription()) ?: settings()->localized('tagline'), 180),
             'shareImage' => $images->first(),

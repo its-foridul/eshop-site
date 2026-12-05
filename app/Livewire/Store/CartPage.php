@@ -15,33 +15,33 @@ class CartPage extends Component
     public function mount(Cart $cart, CatalogSync $sync): void
     {
         // Show fresh price and stock.
-        $products = $cart->lines()->pluck('product');
+        $products = $cart->lines()->pluck('product')->unique('id')->values();
 
         if ($products->isNotEmpty()) {
             $sync->refreshQuietly($products);
         }
     }
 
-    public function setQuantity(int $productId, int $quantity, Cart $cart): void
+    public function setQuantity(string $key, int $quantity, Cart $cart): void
     {
-        $line = $cart->lines()->firstWhere('product.id', $productId);
+        $line = $cart->lines()->firstWhere('key', $key);
 
         if ($line) {
-            $cart->set($productId, max(1, min($quantity, max(1, $line['product']->maxQuantity()))));
+            $cart->set($key, max(1, min($quantity, max(1, $line['max']))));
             $this->dispatch('cart-updated');
         }
     }
 
-    public function remove(int $productId, Cart $cart): void
+    public function remove(string $key, Cart $cart): void
     {
-        $cart->remove($productId);
+        $cart->remove($key);
         $this->dispatch('cart-updated');
     }
 
     public function render(Cart $cart, CartPricing $pricing): View
     {
         $lines = $cart->lines();
-        $problems = $lines->filter(fn ($line) => $line['quantity'] > $line['product']->maxQuantity());
+        $problems = $lines->filter(fn ($line) => $line['quantity'] > $line['max']);
         $quote = $pricing->quote($lines);
 
         return view('livewire.store.cart-page', [

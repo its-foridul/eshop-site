@@ -56,7 +56,9 @@
                         <p class="qv-desc mt-3">{{ \Illuminate\Support\Str::limit($product->displayDescription(), 220) }}</p>
                     @endif
 
-                    @if ($product->inStock())
+                    @if ($product->inStock() && $product->hasVariants())
+                        <a href="{{ route('product', $product) }}" class="btn btn-accent btn-block mt-4">{{ __('Choose colour / model and buy') }}</a>
+                    @elseif ($product->inStock())
                         <div class="row wrap mt-4" style="gap:10px">
                             <div class="qty">
                                 <button type="button" wire:click="changeQuantity(-1, {{ $product->maxQuantity() }})" @disabled($quantity <= 1) aria-label="{{ __('Less') }}">−</button>

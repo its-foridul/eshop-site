@@ -826,3 +826,32 @@ body.store { background: #f2f4f8; overflow-x: hidden; }
 .sidebar .brand .ostad-logo { gap: 9px; }
 .sidebar .brand img.brand-logo { height: 38px; max-width: 170px; background: #fff; border-radius: 8px; padding: 3px 6px; }
 .login-logo-img { display: block; max-height: 84px; max-width: 240px; margin: 4px auto 14px; object-fit: contain; }
+
+/* ---------- Product choices: colour, RAM/storage… ---------- */
+.variant-picker { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.vp-name { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+.vp-name b { color: var(--ink, #111827); }
+.vp-values { display: flex; flex-wrap: wrap; gap: 8px; }
+.vp-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: inherit; transition: border-color .15s, box-shadow .15s; }
+.vp-btn:hover { border-color: var(--accent); }
+.vp-btn.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: #fff7f1; color: var(--accent-dark, var(--accent)); }
+.vp-btn.is-out { color: #9ca3af; border-style: dashed; text-decoration: line-through; }
+.vp-btn.is-out.is-on { text-decoration: line-through; }
+.vp-swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); flex: none; }
+.cart-variant { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+/* Admin: product choices editor */
+.form-grid.cols-3 { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.vr-row { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.vr-row.is-off { opacity: .6; background: #f9fafb; }
+.vr-top { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.vr-no { width: 26px; height: 26px; border-radius: 50%; background: #f3f4f6; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-bottom: 8px; flex: none; }
+.vr-value { flex: 1 1 140px; margin: 0; }
+.vr-tools { display: flex; gap: 6px; align-items: center; margin-left: auto; padding-bottom: 4px; }
+.vr-tools .icon-btn { width: 32px; height: 32px; }
+.vr-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.vr-grid .field { margin: 0; }
+.vr-color { width: 44px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+.vr-link { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: #f9fafb; border-radius: 8px; padding: 8px 10px; }
+.vr-search { display: flex; flex-direction: column; gap: 6px; }
+.vr-result { display: flex; justify-content: space-between; gap: 10px; text-align: left; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; cursor: pointer; font: inherit; }
+.vr-result:hover { border-color: var(--accent); }

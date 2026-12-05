@@ -13,26 +13,27 @@
                 <div class="card-body" style="padding-top:4px; padding-bottom:4px">
                     @foreach ($lines as $line)
                         @php($p = $line['product'])
-                        <div class="cart-line" wire:key="line-{{ $p->id }}">
+                        @php($photo = $line['variant']?->image?->url() ?? $p->imageUrl())
+                        <div class="cart-line" wire:key="line-{{ $line['key'] }}">
                             <a href="{{ route('product', $p) }}" class="cart-thumb">
-                                @if ($p->imageUrl())<img src="{{ $p->imageUrl() }}" alt="">@else<x-icon name="image" style="color:#9ca3af" />@endif
+                                @if ($photo)<img src="{{ $photo }}" alt="">@else<x-icon name="image" style="color:#9ca3af" />@endif
                             </a>
                             <div class="grow">
                                 <div class="row-between" style="align-items:flex-start">
-                                    <a href="{{ route('product', $p) }}" class="bold">{{ $p->displayName() }}</a>
-                                    <button type="button" class="icon-btn" style="width:32px;height:32px" wire:click="remove({{ $p->id }})" aria-label="{{ __('Remove') }}"><x-icon name="trash" class="icon-sm" /></button>
+                                    <a href="{{ route('product', $p) }}" class="bold">{{ $p->displayName() }}@if ($line['variant'])<span class="cart-variant">{{ $line['variant']->label() }}</span>@endif</a>
+                                    <button type="button" class="icon-btn" style="width:32px;height:32px" wire:click="remove('{{ $line['key'] }}')" aria-label="{{ __('Remove') }}"><x-icon name="trash" class="icon-sm" /></button>
                                 </div>
                                 <p class="muted small">{{ money($line['price']) }} × {{ bn_digits($line['quantity']) }}</p>
-                                @if (! $p->inStock())
+                                @if ($line['max'] < 1)
                                     <p class="stock-out">{{ __('Out of stock now. Please remove it.') }}</p>
-                                @elseif ($line['quantity'] > $p->maxQuantity())
-                                    <p class="stock-low">{{ __('Only :qty left in stock.', ['qty' => bn_digits($p->maxQuantity())]) }}</p>
+                                @elseif ($line['quantity'] > $line['max'])
+                                    <p class="stock-low">{{ __('Only :qty left in stock.', ['qty' => bn_digits($line['max'])]) }}</p>
                                 @endif
                                 <div class="row-between mt-2">
                                     <div class="qty qty-sm">
-                                        <button type="button" wire:click="setQuantity({{ $p->id }}, {{ $line['quantity'] - 1 }})" @disabled($line['quantity'] <= 1) aria-label="{{ __('Less') }}">−</button>
-                                        <input type="number" value="{{ $line['quantity'] }}" min="1" wire:change="setQuantity({{ $p->id }}, $event.target.value)" aria-label="{{ __('Quantity') }}">
-                                        <button type="button" wire:click="setQuantity({{ $p->id }}, {{ $line['quantity'] + 1 }})" @disabled($line['quantity'] >= $p->maxQuantity()) aria-label="{{ __('More') }}">+</button>
+                                        <button type="button" wire:click="setQuantity('{{ $line['key'] }}', {{ $line['quantity'] - 1 }})" @disabled($line['quantity'] <= 1) aria-label="{{ __('Less') }}">−</button>
+                                        <input type="number" value="{{ $line['quantity'] }}" min="1" wire:change="setQuantity('{{ $line['key'] }}', $event.target.value)" aria-label="{{ __('Quantity') }}">
+                                        <button type="button" wire:click="setQuantity('{{ $line['key'] }}', {{ $line['quantity'] + 1 }})" @disabled($line['quantity'] >= $line['max']) aria-label="{{ __('More') }}">+</button>
                                     </div>
                                     <span class="bold">{{ money($line['total']) }}</span>
                                 </div>

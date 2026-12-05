@@ -56,10 +56,18 @@ class Account extends Component
         $added = 0;
 
         foreach ($order->items as $item) {
-            $product = $item->product_id ? Product::query()->onSite()->find($item->product_id) : null;
+            $product = $item->product_id ? Product::query()->onSite()->with('variants')->find($item->product_id) : null;
 
-            if ($product && $product->inStock()) {
-                $cart->set($product->id, min($item->quantity, $product->maxQuantity()));
+            if (! $product) {
+                continue;
+            }
+
+            // A product with choices goes back in with the same choice (if still sold).
+            $variant = $product->hasVariants() ? $product->activeVariants()->firstWhere('id', $item->variant_id) : null;
+            $max = $variant ? $variant->maxQuantity() : ($product->hasVariants() ? 0 : $product->maxQuantity());
+
+            if ($max >= 1) {
+                $cart->set(Cart::keyFor($product, $variant), min($item->quantity, $max));
                 $added++;
             }
         }
