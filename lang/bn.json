@@ -818,5 +818,6 @@
     "Zoom": "জুম",
     "“:choice” is there twice.": "\":choice\" দুইবার আছে।",
     "“:name” added to cart": "“:name” কার্টে যোগ হয়েছে",
-    "“:name” is out of stock. Please remove it from your cart.": "“:name”-এর স্টক শেষ। কার্ট থেকে সরিয়ে দিন।"
+    "“:name” is out of stock. Please remove it from your cart.": "“:name”-এর স্টক শেষ। কার্ট থেকে সরিয়ে দিন।",
+    "Light or dark look": "আলো বা অন্ধকার রূপ"
 }

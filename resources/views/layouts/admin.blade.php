@@ -28,6 +28,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@800&display=swap" rel="stylesheet">
+    @include('partials.theme')
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
 </head>
 <body>
@@ -75,6 +76,7 @@
             <header class="admin-top">
                 <button type="button" class="icon-btn menu-btn" x-on:click="menu = true" aria-label="{{ __('Menu') }}"><x-icon name="menu" /></button>
                 <h1>{{ $title ?? '' }}</h1>
+                @include('partials.theme-button', ['class' => 'icon-btn'])
                 @if ($me->canUse('orders'))<span style="margin-left:auto"><livewire:admin.new-order-alert /></span>@endif
             </header>
             <div class="admin-content">

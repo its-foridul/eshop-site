@@ -81,7 +81,7 @@
                                     </button>
                                 </td>
                                 <td class="center hide-mobile">
-                                    <button type="button" class="icon-btn" wire:click="toggleFeatured({{ $p->id }})" style="{{ $p->is_featured ? 'color:var(--accent); background:#fffbeb' : 'color:var(--muted)' }}">
+                                    <button type="button" class="icon-btn" wire:click="toggleFeatured({{ $p->id }})" style="{{ $p->is_featured ? 'color:var(--accent); background:var(--warn-soft)' : 'color:var(--muted)' }}">
                                         <x-icon name="star" class="icon-sm" />
                                     </button>
                                 </td>

@@ -63,6 +63,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@800&display=swap" rel="stylesheet">
+    @include('partials.theme')
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
     <script src="{{ asset('js/gallery.js') }}?v={{ filemtime(public_path('js/gallery.js')) }}"></script>
     <script src="{{ asset('js/store.js') }}?v={{ filemtime(public_path('js/store.js')) }}"></script>
@@ -108,6 +109,7 @@
                     </a>
                 @endif
                 <livewire:store.cart-badge />
+                @include('partials.theme-button')
                 <form method="post" action="{{ route('locale') }}" class="lang-switch s-act-label" style="border-color:rgba(255,255,255,.3)">
                     @csrf
                     <button name="locale" value="bn" class="{{ app()->getLocale() === 'bn' ? 'is-on' : '' }}" style="{{ app()->getLocale() === 'bn' ? 'background:var(--accent)' : 'background:transparent;color:#fff' }}">বাং</button>
