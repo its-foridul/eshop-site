@@ -819,5 +819,22 @@
     "“:choice” is there twice.": "\":choice\" দুইবার আছে।",
     "“:name” added to cart": "“:name” কার্টে যোগ হয়েছে",
     "“:name” is out of stock. Please remove it from your cart.": "“:name”-এর স্টক শেষ। কার্ট থেকে সরিয়ে দিন।",
-    "Light or dark look": "আলো বা অন্ধকার রূপ"
+    "Light or dark look": "আলো বা অন্ধকার রূপ",
+    "Details for filters (RAM, display, chipset…)": "ফিল্টারের বিবরণ (RAM, ডিসপ্লে, চিপসেট…)",
+    "Each detail shows on the product page, and customers can filter the shop by it. Write the same name the same way on every product (pick from the suggestions), e.g. RAM → 8GB.": "প্রতিটি বিবরণ প্রোডাক্ট পেজে দেখাবে, আর কাস্টমার এটা দিয়ে দোকানে ফিল্টার করতে পারবে। একই নাম প্রতিটি প্রোডাক্টে একইভাবে লিখুন (নিচে আসা পরামর্শ থেকে বাছুন), যেমন RAM → 8GB।",
+    "Detail name": "বিবরণের নাম",
+    "Value": "মান",
+    "e.g. RAM": "যেমন RAM",
+    "e.g. 8GB": "যেমন 8GB",
+    "Add a detail": "আরেকটি বিবরণ যোগ করুন",
+    "Same names as other products in this category": "এই ক্যাটাগরির অন্য প্রোডাক্টের মতো নামগুলো আনুন",
+    "From the choices above (filtered automatically):": "অপশন থেকে নিজে থেকেই ফিল্টারে যাবে:",
+    "Save details": "বিবরণ সেভ করুন",
+    "Details saved. Customers can now filter by them.": "বিবরণ সেভ হয়েছে। কাস্টমার এখন এগুলো দিয়ে ফিল্টার করতে পারবে।",
+    "Fill in both the name and the value, or leave both empty.": "নাম আর মান দুটোই লিখুন, অথবা দুটোই খালি রাখুন।",
+    "Clear all": "সব মুছুন",
+    "Availability": "পাওয়া যায় কিনা",
+    "Show less": "কম দেখান",
+    "Show all (:count)": "সব দেখুন (:count)",
+    "Show :count products": ":countটি প্রোডাক্ট দেখুন"
 }

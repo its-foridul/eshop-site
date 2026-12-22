@@ -4,6 +4,7 @@ namespace App\Livewire\Store;
 
 use App\Models\Bundle;
 use App\Models\Product;
+use App\Models\ProductSpec;
 use App\Models\ProductVariant;
 use App\Models\StockAlert;
 use App\Services\Cart;
@@ -222,6 +223,7 @@ class ProductPage extends Component
         $this->product->load([
             'images',
             'variants',
+            'specs' => fn ($query) => $query->where('source', ProductSpec::SOURCE_SPEC),
             'category.parent',
             'bundles' => fn ($query) => $query->where('is_active', true)->with('products.mainImage'),
             'reviews' => fn ($query) => $query->where('is_approved', true)->latest()->limit(20),

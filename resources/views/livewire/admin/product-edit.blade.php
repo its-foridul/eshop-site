@@ -144,6 +144,8 @@
                 </div>
             </form>
 
+            <livewire:admin.product-specs :product="$p" />
+
             <livewire:admin.product-variants :product="$p" />
         </div>
 

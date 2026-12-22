@@ -12,6 +12,8 @@
         __('Product code') => $p->sku,
         __('Unit') => $p->unit,
     ]);
+    // The admin's own details (RAM, display, …) come first.
+    $specs = $p->specs->mapWithKeys(fn ($spec) => [$spec->name => $spec->value])->all() + $specs;
 @endphp
 <div class="container">
     <nav class="breadcrumb" aria-label="{{ __('Breadcrumb') }}">

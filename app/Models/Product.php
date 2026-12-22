@@ -80,6 +80,44 @@ class Product extends Model
     }
 
     /**
+     * Details used by the shop filters (typed ones and ones copied from the choices).
+     *
+     * @return HasMany<ProductSpec, $this>
+     */
+    public function specs(): HasMany
+    {
+        return $this->hasMany(ProductSpec::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Copy the values of the active choices (e.g. Colour: Black, Silver) into the filter details,
+     * so customers can filter by them. Run after the choices change.
+     */
+    public function refreshChoiceSpecs(): void
+    {
+        $this->specs()->where('source', ProductSpec::SOURCE_VARIANT)->delete();
+
+        $names = $this->optionNames();
+        $rows = [];
+
+        foreach ($this->variants()->where('is_active', true)->get() as $variant) {
+            foreach ($names as $position => $name) {
+                $value = trim((string) ($variant->values[$position] ?? ''));
+
+                if ($value !== '') {
+                    $rows[mb_strtolower($name.'|'.$value)] = ['name' => mb_substr($name, 0, 60), 'value' => mb_substr($value, 0, 120)];
+                }
+            }
+        }
+
+        $position = 1000;
+
+        foreach ($rows as $row) {
+            $this->specs()->create($row + ['source' => ProductSpec::SOURCE_VARIANT, 'sort_order' => $position++]);
+        }
+    }
+
+    /**
      * Choices customers can pick, with this product set on each (no extra queries).
      *
      * @return Collection<int, ProductVariant>

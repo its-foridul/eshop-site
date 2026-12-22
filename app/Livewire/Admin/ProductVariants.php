@@ -200,6 +200,7 @@ class ProductVariants extends Component
     {
         $this->product->variants()->delete();
         $this->product->update(['option_names' => null]);
+        $this->product->refreshChoiceSpecs();
         $this->product->recalculateStock();
 
         session()->flash('ok', __('Choices removed. The product is sold as one item again.'));
@@ -277,6 +278,7 @@ class ProductVariants extends Component
 
         $this->product->variants()->whereNotIn('id', $keep)->delete();
         $this->product->update(['option_names' => $this->rows === [] ? null : $names]);
+        $this->product->refreshChoiceSpecs();
 
         // Fresh stock and price of linked shop products (the last known numbers stay if the shop is offline).
         if (! $sync->refreshQuietly(collect([$this->product->fresh()]))) {
