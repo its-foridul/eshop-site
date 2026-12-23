@@ -35,6 +35,7 @@ class OrderLog extends Model
     {
         return match ($this->action) {
             'payment_verified' => __('Payment marked as received'),
+            'edited' => __('Order changed'),
             'sent_to_shop' => __('Saved in the shop software'),
             'courier_booked' => __('Sent to Steadfast courier'),
             'courier_status' => __('Courier update'),

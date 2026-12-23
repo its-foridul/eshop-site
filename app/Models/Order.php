@@ -65,6 +65,14 @@ class Order extends Model
         return $this->courier_consignment_id !== null;
     }
 
+    /**
+     * Staff can change products, prices and customer details until the order is packed or with the courier.
+     */
+    public function canBeEdited(): bool
+    {
+        return in_array($this->status, [OrderStatus::Pending, OrderStatus::Confirmed], true) && ! $this->isWithCourier();
+    }
+
     public function isPickup(): bool
     {
         return $this->delivery_method === DeliveryMethod::Pickup;

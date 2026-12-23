@@ -26,6 +26,8 @@ class OrderShow extends Component
 
     public bool $confirmCancel = false;
 
+    public bool $editing = false;
+
     public function mount(Order $order): void
     {
         $this->order = $order;
@@ -54,6 +56,16 @@ class OrderShow extends Component
         }
 
         $this->redirectRoute('admin.orders.show', $this->order);
+    }
+
+    public function startEditing(): void
+    {
+        $this->editing = $this->order->canBeEdited();
+    }
+
+    public function stopEditing(): void
+    {
+        $this->editing = false;
     }
 
     public function verifyPayment(OrderService $orders): void

@@ -7,6 +7,9 @@
     <div class="row-between wrap">
         <a href="{{ route('admin.orders') }}" class="btn btn-ghost btn-sm"><x-icon name="arrow-left" class="icon-sm" /> {{ __('All orders') }}</a>
         <div class="row wrap">
+            @if ($o->canBeEdited() && ! $editing)
+                <button type="button" class="btn btn-light btn-sm" wire:click="startEditing"><x-icon name="edit" class="icon-sm" /> {{ __('Edit order') }}</button>
+            @endif
             <a href="{{ route('admin.orders.invoice', $o) }}" target="_blank" class="btn btn-light btn-sm"><x-icon name="print" class="icon-sm" /> {{ __('Invoice') }}</a>
             @unless ($o->isPickup())
                 <a href="{{ route('admin.orders.labels', ['ids' => $o->id]) }}" target="_blank" class="btn btn-light btn-sm"><x-icon name="print" class="icon-sm" /> {{ __('Parcel label') }}</a>
@@ -69,8 +72,12 @@
 
     <div class="cart-layout" style="margin-top:0">
         <div class="stack" style="--gap:16px">
+            @if ($editing)
+                <livewire:admin.order-editor :order="$o" :key="'editor-'.$o->id" />
+            @endif
+
             {{-- Items --}}
-            <section class="card">
+            <section class="card" @if ($editing) style="display:none" @endif>
                 <div class="card-head">
                     <h2 class="card-title">{{ $o->order_no }}</h2>
                     <span class="muted small">{{ bn_digits($o->created_at->format('d M Y, h:i A')) }}</span>

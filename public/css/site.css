@@ -978,3 +978,22 @@ html[data-theme="dark"] .chip.is-on { color: #bcd0ff; }
 html[data-theme="dark"] .btn-danger { background: #dc2626; }
 html[data-theme="dark"] .btn-light:hover, html[data-theme="dark"] .icon-btn:hover, html[data-theme="dark"] .qty button:hover { background: var(--soft); }
 html[data-theme="dark"] .print-page, html[data-theme="dark"] .invoice { color-scheme: light; }
+
+/* Order editor (admin) */
+.oe-line { display: grid; grid-template-columns: 1fr 110px 80px 100px 36px; gap: 10px; align-items: end; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+.oe-name { display: flex; flex-direction: column; gap: 2px; align-self: center; min-width: 0; }
+.oe-num { display: flex; flex-direction: column; gap: 2px; }
+.oe-num .input { min-height: 38px; padding: 4px 8px; }
+.oe-total { display: flex; flex-direction: column; gap: 2px; text-align: right; padding-bottom: 8px; }
+.oe-err { grid-column: 1 / -1; margin: 0; }
+.select-sm { min-height: 32px; padding: 2px 8px; font-size: 13px; }
+.oe-add { position: relative; }
+.oe-results { list-style: none; margin: 6px 0 0; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); max-height: 320px; overflow: auto; }
+.oe-results button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.oe-results button:hover { background: var(--soft); }
+.oe-sum { border-top: 1px dashed var(--line); padding-top: 8px; }
+@media (max-width: 640px) {
+    .oe-line { grid-template-columns: 1fr 1fr 36px; }
+    .oe-name { grid-column: 1 / -1; }
+    .oe-total { grid-column: 1 / 3; text-align: left; padding-bottom: 0; }
+}
